@@ -80,7 +80,7 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   background-color: #092218;
   color: #ffffff;
 }

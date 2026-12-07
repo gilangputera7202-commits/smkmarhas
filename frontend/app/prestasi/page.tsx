@@ -1,10 +1,12 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EditorialSelect from "@/components/EditorialSelect";
 import type { PublicAchievement } from "@/components/HomeAchievementsSection";
-import SubpageHeroBanner from "@/components/SubpageHeroBanner";
+import Navbar from "@/components/Navbar";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import UrlFilterHydrator from "@/components/UrlFilterHydrator";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
 import { appendFromQuery, buildFilterQuery } from "@/lib/editorial-utils";
@@ -16,19 +18,54 @@ type AchievementWithCert = PublicAchievement & {
 
 const INITIAL_ACHIEVEMENTS: AchievementWithCert[] = [
   {
-    id: "ach-init-1",
-    slug: "medali-emas-lks-web-technologies-jabar-2026",
-    title: "Inovasi Cloud Workshop ERP pada LKS Web Technologies",
-    rankTitle: "Juara 1 · Medali Emas",
-    level: "PROVINSI",
+    id: "ach-lks-ai-2026",
+    slug: "lolos-lks-nasional-2026-artificial-intelligence",
+    title: "Lolos LKS Nasional 2026 Cabang Artificial Intelligence",
+    rankTitle: "Finalis LKS Nasional 2026",
+    level: "NASIONAL",
     year: 2026,
-    competitionName: "Lomba Kompetensi Siswa (LKS) SMK Provinsi Jawa Barat",
-    organizer: "Dinas Pendidikan Provinsi Jawa Barat",
-    studentNames: "M. Rafi Pratama & Dimas Arya (XII PPLG)",
+    competitionName:
+      "Lomba Kompetensi Siswa (LKS) Nasional Bidang Artificial Intelligence",
+    organizer: "Puspresnas Kemendikdasmen RI",
+    studentNames: "Tim PPLG SMK Marhas Margahayu",
     category: "Teknologi & PPLG",
     description:
-      "Meraih skor tertinggi pada perancangan arsitektur REST API aman dan antarmuka responsif modern.",
-    imageUrl: "/images/pplg-hero-bg.webp",
+      "Perwakilan jurusan PPLG SMK Marhas Margahayu lolos seleksi berjenjang hingga melaju ke ajang LKS Nasional 2026 cabang Artificial Intelligence.",
+    imageUrl: "/images/samples/berita-lks-ai-nasional-2026.webp",
+    program: { slug: "pplg", shortName: "PPLG / RPL", code: "PPLG" },
+  },
+  {
+    id: "ach-opsi-arisa-2026",
+    slug: "finalis-opsi-nasional-umj-2026-arisa",
+    title: "Inovasi Riset ARISA Lolos Final OPSI Nasional 2026 di UMJ",
+    rankTitle: "Finalis OPSI Nasional 2026",
+    level: "NASIONAL",
+    year: 2026,
+    competitionName:
+      "Olimpiade Penelitian Siswa Indonesia (OPSI) Nasional 2026",
+    organizer: "Universitas Muhammadiyah Jakarta & Puspresnas",
+    studentNames: "Tim Riset ARISA SMK Marhas Margahayu",
+    category: "Teknologi & PPLG",
+    description:
+      "Tim riset siswa SMK Marhas Margahayu menembus babak final OPSI Nasional 2026 lewat karya teknologi terapan ARISA.",
+    imageUrl: "/images/samples/berita-opsi-arisa-2026.webp",
+    program: { slug: "pplg", shortName: "PPLG / RPL", code: "PPLG" },
+  },
+  {
+    id: "ach-odc-2025",
+    slug: "juara-3-october-digital-creativity-2025-edunomics",
+    title: "EDUNOMICS (Educational Economic System) & ARTHA AI",
+    rankTitle: "Juara 3 Se-Jawa Barat",
+    level: "PROVINSI",
+    year: 2025,
+    competitionName:
+      "October Digital Creativity (ODC) 2025 Lomba Inovasi Digital Siswa SMK Se-Jawa Barat",
+    organizer: "Panitia ODC Jawa Barat",
+    studentNames: "Tim Inovasi PPLG SMK Marhas Margahayu",
+    category: "Teknologi & PPLG",
+    description:
+      "Meraih Juara 3 se-Jawa Barat dan dana pembinaan Rp 3.000.000 melalui platform literasi ekonomi berbasis AI EDUNOMICS dan ARTHA AI.",
+    imageUrl: "/images/samples/prestasi-odc-edunomics-2025.webp",
     program: { slug: "pplg", shortName: "PPLG / RPL", code: "PPLG" },
   },
 ];
@@ -51,6 +88,9 @@ export default function PrestasiPage() {
   const { settings } = useSchoolSettings();
   const [items, setItems] =
     useState<AchievementWithCert[]>(INITIAL_ACHIEVEMENTS);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const heroTouchStartX = useRef<number | null>(null);
   const [level, setLevel] = useState("Semua Tingkat");
   const [programFilter, setProgramFilter] = useState("Semua");
   const [yearFilter, setYearFilter] = useState("Semua Tahun");
@@ -108,6 +148,43 @@ export default function PrestasiPage() {
     window.history.replaceState(null, "", nextUrl);
   }, [returnQuery, hydratedParams]);
 
+  const heroSlides = useMemo(() => items.slice(0, 6), [items]);
+  const safeHeroIndex =
+    heroSlides.length > 0 ? heroIndex % heroSlides.length : 0;
+  const activeHero = heroSlides[safeHeroIndex] ?? items[0];
+
+  const handleHeroTouchStart = (e: React.TouchEvent) => {
+    setIsHeroPaused(true);
+    heroTouchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleHeroTouchEnd = (e: React.TouchEvent) => {
+    const startX = heroTouchStartX.current;
+    const endX = e.changedTouches[0]?.clientX ?? null;
+    if (startX !== null && endX !== null && heroSlides.length > 1) {
+      const dx = endX - startX;
+      if (dx < -40) {
+        setHeroIndex((prev) => (prev + 1) % heroSlides.length);
+      } else if (dx > 40) {
+        setHeroIndex(
+          (prev) => (prev - 1 + heroSlides.length) % heroSlides.length,
+        );
+      }
+    }
+    heroTouchStartX.current = null;
+    setIsHeroPaused(false);
+  };
+
+  useEffect(() => {
+    if (isHeroPaused || heroSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      if (!document.hidden && window.scrollY < 560) {
+        setHeroIndex((prev) => (prev + 1) % heroSlides.length);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [isHeroPaused, heroSlides.length]);
+
   const yearOptions = useMemo(() => {
     const years = Array.from(new Set(items.map((item) => item.year))).sort(
       (a, b) => b - a,
@@ -149,30 +226,218 @@ export default function PrestasiPage() {
     });
   }, [items, level, programFilter, yearFilter, search]);
 
-  const leadItem = filtered[0] ?? null;
-  const gridItems = filtered.slice(1);
-
   return (
     <div className="min-h-screen bg-[#fafaf9] text-slate-900">
       <UrlFilterHydrator onHydrate={handleHydrate} />
-      <SubpageHeroBanner
-        badge="Galeri Kehormatan"
-        title="Prestasi Siswa & Kebanggaan Sekolah"
-        subtitle="Deretan pencapaian terbaik siswa-siswi SMK Marhas Margahayu pada ajang Lomba Kompetensi Siswa, kejuaraan manufaktur, teknologi, dan ekstrakurikuler."
-        image="/images/pplg-hero-bg.webp"
-        imageAlt="Prestasi Siswa SMK Marhas Margahayu"
-        metaTitle="Juara Daerah hingga Internasional"
-        metaSub="PPLG • Teknik Mesin • Ekstrakurikuler"
-        ctaLabel="Daftar Jalur Prestasi"
-        ctaHref={settings.spmb_config.portalUrl}
-      />
+      <Navbar variant="hero" />
+
+      {/* Top Interactive Hero Carousel Band (Sky Clouds + Side Models + Prev/Next Buttons) */}
+      <section
+        aria-label="Sorotan Prestasi Siswa"
+        className="relative overflow-hidden border-b border-slate-200/80 bg-[#0a3c6b] pt-24 pb-0 sm:pt-28 lg:pt-32"
+      >
+        <img
+          src="/images/hero-sky-bg.webp"
+          alt="Langit biru SMK Marhas Margahayu"
+          aria-hidden="true"
+          fetchPriority="high"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[5]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(6,34,66,0.38) 0%, rgba(6,34,66,0.08) 38%, rgba(250,250,249,0.5) 82%, rgba(250,250,249,0.98) 100%)",
+          }}
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 z-10 hidden xl:left-4 xl:block 2xl:left-16"
+        >
+          <img
+            src="/images/model-left.webp"
+            alt="Siswi SMK Marhas Margahayu"
+            decoding="async"
+            className="h-[460px] w-auto object-contain object-bottom drop-shadow-[0_14px_28px_rgba(6,22,44,0.28)] 2xl:h-[520px]"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 z-10 hidden xl:right-4 xl:block 2xl:right-16"
+        >
+          <img
+            src="/images/model-right.webp"
+            alt="Siswi SMK Marhas Margahayu"
+            decoding="async"
+            className="h-[460px] w-auto object-contain object-bottom drop-shadow-[0_14px_28px_rgba(6,22,44,0.28)] 2xl:h-[520px]"
+          />
+        </div>
+
+        {activeHero && (
+          <div className="relative z-20 mx-auto max-w-[1280px] px-5 pb-12 sm:px-8 sm:pb-14">
+            <div
+              onMouseEnter={() => setIsHeroPaused(true)}
+              onMouseLeave={() => setIsHeroPaused(false)}
+              onTouchStart={handleHeroTouchStart}
+              onTouchEnd={handleHeroTouchEnd}
+              className="group relative touch-pan-y overflow-hidden rounded-[22px] bg-neutral-900 shadow-[0_20px_50px_rgba(15,23,42,0.12)] sm:rounded-[26px]"
+            >
+              <div className="relative min-h-[380px] w-full sm:h-[440px] lg:h-[470px]">
+                {activeHero.imageUrl && (
+                  <img
+                    src={resolveMediaUrl(activeHero.imageUrl)}
+                    alt={activeHero.title}
+                    fetchPriority="high"
+                    decoding="async"
+                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                  />
+                )}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15"
+                />
+
+                {/* Top Left/Right Arrows & Search */}
+                <div className="absolute top-4 right-4 left-4 z-20 flex items-center justify-between gap-3 sm:top-6 sm:right-7 sm:left-7">
+                  {heroSlides.length > 1 ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroIndex(
+                            (prev) =>
+                              (prev - 1 + heroSlides.length) %
+                              heroSlides.length,
+                          )
+                        }
+                        aria-label="Prestasi sebelumnya"
+                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition hover:bg-white hover:text-slate-900"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroIndex((prev) => (prev + 1) % heroSlides.length)
+                        }
+                        aria-label="Prestasi berikutnya"
+                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition hover:bg-white hover:text-slate-900"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                      <span className="hidden rounded-full bg-black/35 px-3 py-1 text-[11px] font-semibold text-white/90 tabular-nums backdrop-blur-md sm:inline-flex">
+                        {safeHeroIndex + 1} / {heroSlides.length}
+                      </span>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
+
+                  <div className="relative hidden w-64 sm:block md:w-72">
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Cari juara, lomba, karya..."
+                      aria-label="Cari prestasi siswa"
+                      className="w-full rounded-xl border border-white/25 bg-white/15 py-2 pr-10 pl-4 text-xs text-white placeholder:text-white/75 backdrop-blur-md transition focus:border-white/50 focus:bg-white/20 focus:outline-none sm:text-sm"
+                    />
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-white/80"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Bottom Slide Content */}
+                <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
+                  <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                    <div className="max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold tracking-wider text-white uppercase backdrop-blur-md">
+                          {activeHero.level} · {activeHero.year}
+                        </span>
+                        <span className="inline-flex rounded-full bg-amber-400/25 px-3 py-1 text-[11px] font-bold text-amber-200 backdrop-blur-md">
+                          {activeHero.rankTitle}
+                        </span>
+                      </div>
+
+                      <h1 className="font-display mt-3 text-xl font-semibold leading-snug tracking-tight text-white hover:text-white/85 sm:text-2xl lg:text-[1.85rem]">
+                        <Link
+                          href={appendFromQuery(
+                            `/prestasi/${activeHero.slug}`,
+                            returnQuery,
+                          )}
+                          prefetch={false}
+                        >
+                          {activeHero.title}
+                        </Link>
+                      </h1>
+
+                      <p className="mt-2 line-clamp-2 max-w-xl text-xs leading-relaxed text-white/85 sm:text-sm">
+                        {activeHero.description}
+                      </p>
+
+                      {heroSlides.length > 1 && (
+                        <div className="mt-4 flex items-center gap-2">
+                          {heroSlides.map((slide, idx) => (
+                            <button
+                              key={slide.id}
+                              type="button"
+                              onClick={() => setHeroIndex(idx)}
+                              aria-label={`Tampilkan prestasi ${idx + 1}`}
+                              className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
+                                idx === safeHeroIndex
+                                  ? "w-6 bg-white"
+                                  : "w-2 bg-white/45 hover:bg-white/75"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+                      <p className="text-xs font-medium text-white/85">
+                        {activeHero.studentNames}
+                      </p>
+                      <Link
+                        href={appendFromQuery(
+                          `/prestasi/${activeHero.slug}`,
+                          returnQuery,
+                        )}
+                        prefetch={false}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100"
+                      >
+                        Lihat Detail Prestasi &rarr;
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       <main className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 sm:py-16">
-        {/* Ringkasan Statistik Langsung (tanpa Hall of Fame) */}
+        {/* Ringkasan Statistik Langsung */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-4 text-xs shadow-2xs">
-          <p className="font-semibold text-slate-700">
-            Arsip Penghargaan &amp; Karya Juara Siswa
-          </p>
+          <div>
+            <p className="font-semibold text-slate-800">
+              Arsip Penghargaan &amp; Karya Juara Siswa SMK Marhas Margahayu
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-6">
             <div>
               <span className="text-slate-400">Total Tercatat: </span>
@@ -192,9 +457,18 @@ export default function PrestasiPage() {
                 {stats.latestYear}
               </strong>
             </div>
+            <a
+              href={settings.spmb_config.portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg bg-slate-900 px-3.5 py-1.5 font-semibold text-white transition hover:bg-slate-800"
+            >
+              Daftar Jalur Prestasi
+            </a>
           </div>
         </div>
-        {/* Filter Toolbar with Custom Interactive Comboboxes */}
+
+        {/* Filter Toolbar */}
         <div className="space-y-4 border-b border-slate-200 pb-6">
           <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
             <div className="flex touch-pan-x items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -276,135 +550,75 @@ export default function PrestasiPage() {
             </button>
           </div>
         ) : (
-          <div className="mt-10 space-y-10">
-            {/* Lead Feature Spread (Asymmetric 2-column layout separating image from hierarchy text) */}
-            {leadItem && (
+          <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((item) => (
               <Link
-                href={appendFromQuery(`/prestasi/${leadItem.slug}`, returnQuery)}
+                key={item.id}
+                href={appendFromQuery(`/prestasi/${item.slug}`, returnQuery)}
                 prefetch={false}
-                className="group grid grid-cols-1 overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_12px_36px_rgba(15,23,42,0.05)] transition hover:border-slate-400 lg:grid-cols-12"
+                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_6px_22px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-[0_14px_30px_rgba(15,23,42,0.08)]"
               >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100 lg:col-span-7 lg:aspect-auto lg:min-h-[360px]">
-                  {leadItem.imageUrl && (
-                    <img
-                      src={resolveMediaUrl(leadItem.imageUrl)}
-                      alt={leadItem.title}
-                      decoding="async"
-                      className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
-                    />
-                  )}
+                <div>
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                    {item.imageUrl && (
+                      <img
+                        src={resolveMediaUrl(item.imageUrl)}
+                        alt={item.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      />
+                    )}
+                  </div>
+
+                  <div className="p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-bold tracking-wider text-slate-500 uppercase">
+                        {item.program?.shortName || item.category}
+                      </span>
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700 tabular-nums">
+                        {item.level} · {item.year}
+                      </span>
+                    </div>
+
+                    <p className="mt-3 text-xs font-bold tracking-wide text-amber-700 uppercase">
+                      {item.rankTitle}
+                    </p>
+                    <h3 className="font-display mt-1 text-lg font-bold leading-snug text-slate-900 group-hover:underline">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs font-medium text-slate-500">
+                      {item.competitionName}
+                    </p>
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                      {item.description}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex flex-col justify-between p-6 sm:p-9 lg:col-span-5">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white uppercase">
-                        {leadItem.level} · {leadItem.year}
-                      </span>
-                      <span className="rounded-md bg-[#fef3c7] px-2.5 py-1 text-[11px] font-bold text-[#92400e]">
-                        {leadItem.program?.shortName || leadItem.category}
-                      </span>
-                      {leadItem.certificateUrl && (
-                        <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                          Piagam Tersedia
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="font-display mt-5 text-sm font-bold tracking-wide text-amber-700 uppercase">
-                      {leadItem.rankTitle}
-                    </p>
-                    <h2 className="font-display mt-1.5 text-2xl font-bold leading-snug text-slate-900 group-hover:underline sm:text-[1.7rem]">
-                      {leadItem.title}
-                    </h2>
-                    <p className="mt-2 text-xs font-semibold text-slate-500">
-                      {leadItem.competitionName} &bull; {leadItem.organizer}
-                    </p>
-                    <p className="mt-3.5 text-sm leading-relaxed text-slate-600">
-                      {leadItem.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-7 flex items-center justify-between gap-3 border-t border-slate-100 pt-5 text-xs">
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-slate-400">Peraih</p>
-                      <p className="truncate font-bold text-slate-900">
-                        {leadItem.studentNames}
-                      </p>
-                    </div>
-                    <span className="shrink-0 font-bold text-slate-900">
-                      Selengkapnya &rarr;
-                    </span>
-                  </div>
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-6 py-4 text-xs">
+                  <span className="truncate text-slate-600">
+                    <strong className="font-semibold text-slate-900">
+                      Peraih:{" "}
+                    </strong>
+                    {item.studentNames}
+                  </span>
+                  <span className="shrink-0 font-bold text-slate-900">
+                    Detail &rarr;
+                  </span>
                 </div>
               </Link>
-            )}
-
-            {/* Varied Modular Archive Cards (clean images separated cleanly from typographic details below) */}
-            {gridItems.length > 0 && (
-              <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
-                {gridItems.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={appendFromQuery(`/prestasi/${item.slug}`, returnQuery)}
-                    prefetch={false}
-                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_6px_22px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-[0_14px_30px_rgba(15,23,42,0.08)]"
-                  >
-                    <div>
-                      <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                        {item.imageUrl && (
-                          <img
-                            src={resolveMediaUrl(item.imageUrl)}
-                            alt={item.title}
-                            decoding="async"
-                            className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                          />
-                        )}
-                      </div>
-
-                      <div className="p-6">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                          <span className="font-bold tracking-wider text-slate-500 uppercase">
-                            {item.program?.shortName || item.category}
-                          </span>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700 tabular-nums">
-                            {item.level} · {item.year}
-                          </span>
-                        </div>
-
-                        <p className="mt-3 text-xs font-bold tracking-wide text-amber-700 uppercase">
-                          {item.rankTitle}
-                        </p>
-                        <h3 className="font-display mt-1 text-lg font-bold leading-snug text-slate-900 group-hover:underline">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1.5 text-xs font-medium text-slate-500">
-                          {item.competitionName}
-                        </p>
-                        <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-6 py-4 text-xs">
-                      <span className="truncate text-slate-600">
-                        <strong className="font-semibold text-slate-900">
-                          Peraih:{" "}
-                        </strong>
-                        {item.studentNames}
-                      </span>
-                      <span className="shrink-0 font-bold text-slate-900">
-                        Detail &rarr;
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
         )}
       </main>
+
+      <ReusableEmbedShowcase
+        pageKey="prestasi"
+        eyebrow="Instagram Reels & Video"
+        title="Dokumentasi Prestasi & Inovasi Siswa"
+        subtitle="Cuplikan perjalanan siswa SMK Marhas Margahayu di berbagai kompetisi."
+      />
     </div>
   );
 }

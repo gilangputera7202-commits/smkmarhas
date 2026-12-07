@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import SubpageHeroBanner from "@/components/SubpageHeroBanner";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
 import {
@@ -189,6 +190,13 @@ export default function EkstrakurikulerPage() {
           })}
         </div>
       </main>
+
+      <ReusableEmbedShowcase
+        pageKey="ekstrakurikuler"
+        eyebrow="Reels Ekstrakurikuler & Kreativitas"
+        title="Keseruan Ajang Bakat & Kegiatan Kesiswaan"
+        subtitle="Cuplikan festival seni, literasi, lomba kreatif, dan ekstrakurikuler SMK Marhas Margahayu."
+      />
     </div>
   );
 }

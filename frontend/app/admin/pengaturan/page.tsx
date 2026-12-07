@@ -13,7 +13,7 @@ import { useAdmin } from "@/lib/admin-context";
 
 interface SettingRow {
   key: string;
-  value: Record<string, string | boolean>;
+  value: Record<string, string | boolean | number>;
   description: string | null;
 }
 
@@ -74,6 +74,11 @@ const SETTING_GROUP_META: Record<
     title: "Statistik & Highlight Beranda",
     subtitle: "Angka prestasi, mitra industri, dan metrik utama di beranda.",
   },
+  media_upload_policy: {
+    title: "Pengaman Unggah Video, Media & Embed Sosial",
+    subtitle:
+      "Sakelar pengaman untuk mengaktifkan/mematikan unggahan video (MP4/WebM), batas ukuran MB, dan tampilan embed sosial eksternal.",
+  },
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -112,6 +117,12 @@ const FIELD_LABELS: Record<string, string> = {
   industryPartnersCount: "Jumlah Mitra Industri",
   activeProgramsCount: "Jumlah Program Keahlian",
   establishedYear: "Tahun Berdiri",
+  allowVideoUpload: "Izinkan Unggah Video (MP4/WebM) - Matikan Untuk Pengaman",
+  maxVideoSizeMb: "Batas Maksimum Ukuran Video (MB, maks 50 MB)",
+  maxImageSizeMb: "Batas Maksimum Ukuran Gambar (MB, maks 20 MB)",
+  maxDocSizeMb: "Batas Maksimum Ukuran Dokumen PDF (MB, maks 25 MB)",
+  allowExternalEmbeds:
+    "Izinkan Embed Media Sosial Eksternal (Instagram, YouTube, TikTok)",
 };
 
 function humanizeField(key: string): string {
@@ -236,7 +247,7 @@ export default function AdminSettingsPage() {
   const handleFieldChange = (
     rowKey: string,
     fieldKey: string,
-    nextVal: string | boolean,
+    nextVal: string | boolean | number,
   ) => {
     setSettings((prev) =>
       prev.map((r) =>
@@ -439,6 +450,28 @@ export default function AdminSettingsPage() {
                           />
                           <span>{humanizeField(k)}</span>
                         </label>
+                      ) : typeof v === "number" ? (
+                        <div key={k}>
+                          <label className={label}>{humanizeField(k)}</label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={k === "maxVideoSizeMb" ? 50 : 25}
+                            disabled={!canEditSettings}
+                            value={v}
+                            onChange={(e) => {
+                              const parsed = Number(e.target.value);
+                              handleFieldChange(
+                                row.key,
+                                k,
+                                Number.isFinite(parsed) && parsed >= 1
+                                  ? Math.round(parsed)
+                                  : 1,
+                              );
+                            }}
+                            className={`${input} disabled:opacity-65`}
+                          />
+                        </div>
                       ) : (
                         <div key={k}>
                           <label className={label}>{humanizeField(k)}</label>

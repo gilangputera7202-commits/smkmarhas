@@ -28,7 +28,7 @@ const FACILITIES: FacilityItem[] = [
     category: "Lab PPLG & IT",
     description:
       "Ruang diskusi tim proyek perangkat lunak, perancangan antarmuka digital, dan pembinaan kompetensi LKS bersama mentor industri.",
-    image: "/images/pplg-hero-bg.webp",
+    image: "/images/fasilitas-coding.webp",
   },
   {
     id: "bengkel-bubut",

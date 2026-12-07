@@ -3,6 +3,7 @@ import Link from "next/link";
 import Navbar, { ArrowUpRightIcon } from "@/components/Navbar";
 import ProgramDynamicSection from "@/components/ProgramDynamicSection";
 import { ProgramIndustryMarquee } from "@/components/ProgramIndustryMarquee";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 
 export const metadata: Metadata = {
   title: "Teknik Mesin Plus Otomotif",
@@ -140,6 +141,13 @@ export default function TeknikMesinPage() {
 
       <ProgramDynamicSection slug="teknik-mesin" fallback={TMO_FALLBACK} />
       <ProgramIndustryMarquee slug="teknik-mesin" />
+      <ReusableEmbedShowcase
+        pageKey="jurusan-teknik-mesin"
+        eyebrow="Reels Teknik Mesin Plus Otomotif"
+        title="Praktik Bengkel, Pengelasan & Kunjungan Industri TMO"
+        subtitle="Saksikan langsung praktik pemesinan, uji coba pengelasan, pengenalan produk bengkel, dan kunjungan industri."
+        maxItems={6}
+      />
     </div>
   );
 }

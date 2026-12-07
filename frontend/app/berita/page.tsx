@@ -1,9 +1,11 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EditorialSelect from "@/components/EditorialSelect";
 import Navbar from "@/components/Navbar";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import UrlFilterHydrator from "@/components/UrlFilterHydrator";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
 import { appendFromQuery, buildFilterQuery } from "@/lib/editorial-utils";
@@ -44,63 +46,63 @@ const SORT_OPTIONS = [
 
 const NEWS_ARTICLES: NewsArticle[] = [
   {
-    id: "juara-lks-jabar-2026",
+    id: "tim-pplg-smk-marhas-lolos-lks-nasional-ai-2026",
     title:
-      "Siswa PPLG SMK Marhas Margahayu Raih Medali Emas LKS Tingkat Provinsi Jawa Barat",
+      "Siswa PPLG SMK Marhas Margahayu Melaju ke LKS Nasional 2026 Bidang Artificial Intelligence",
     excerpt:
-      "Inovasi aplikasi web manajemen bengkel berbasis cloud membawa tim SMK Marhas Margahayu mengungguli puluhan sekolah kejuruan lainnya.",
+      "Perwakilan jurusan Pengembangan Perangkat Lunak dan Gim SMK Marhas Margahayu berhasil menembus panggung Lomba Kompetensi Siswa (LKS) Nasional 2026 cabang Artificial Intelligence.",
     content: [
-      "Tim Pengembangan Perangkat Lunak dan Gim (PPLG) SMK Marhas Margahayu kembali menorehkan prestasi membanggakan di ajang Lomba Kompetensi Siswa (LKS) SMK tingkat Provinsi Jawa Barat tahun 2026.",
+      "Jurusan Pengembangan Perangkat Lunak dan Gim (PPLG) SMK Marhas Margahayu kembali mencatatkan tonggak penting di kancah pendidikan vokasi nasional melalui kelolosan siswa terbaiknya ke Lomba Kompetensi Siswa (LKS) Nasional 2026 bidang Artificial Intelligence.",
     ],
     category: "Prestasi",
-    date: "24 Nov 2026",
-    isoDate: "2026-11-24",
+    date: "02 Nov 2026",
+    isoDate: "2026-11-02",
     readTime: "5 mnt baca",
-    views: 1420,
-    image: "/images/pplg-hero-bg.webp",
-    author: "Humas SMK Marhas",
-    authorRole: "Redaksi Utama",
+    views: 1580,
+    image: "/images/samples/berita-lks-ai-nasional-2026.webp",
+    author: "Redaksi Humas Marhas",
+    authorRole: "Humas SMK Marhas",
     authorInitials: "HM",
     featured: true,
   },
   {
-    id: "sinkronisasi-kurikulum-industri-otomotif",
+    id: "inovasi-arisa-lolos-final-opsi-nasional-umj-2026",
     title:
-      "Sinkronisasi Kurikulum Teknik Mesin Plus Otomotif Bersama Mitra Industri Nasional",
+      "Aplikasi ARISA Karya Siswa SMK Marhas Tembus Final OPSI Nasional 2026 di Universitas Muhammadiyah Jakarta",
     excerpt:
-      "Pembaruan modul praktik CNC dan diagnostik kendaraan modern memastikan lulusan siap langsung kerja sejak hari pertama.",
+      "Membawa riset terapan berbasis kecerdasan buatan ARISA, tim peneliti muda SMK Marhas Margahayu melaju ke babak final Olimpiade Penelitian Siswa Indonesia (OPSI) Nasional 2026.",
     content: [
-      "SMK Marhas Margahayu resmi menuntaskan agenda sinkronisasi kurikulum tahun ajaran 2026/2027 bersama mitra industri manufaktur dan otomotif nasional.",
+      "Tim peneliti siswa SMK Marhas Margahayu resmi lolos sebagai finalis Olimpiade Penelitian Siswa Indonesia (OPSI) Nasional 2026 di Universitas Muhammadiyah Jakarta melalui inovasi ARISA.",
     ],
-    category: "Otomotif & Mesin",
-    date: "19 Nov 2026",
-    isoDate: "2026-11-19",
-    readTime: "4 mnt baca",
-    views: 980,
-    image: "/images/tmo-hero-bg.webp",
-    author: "Tim Jurusan TMO",
-    authorRole: "Teknik Mesin & Otomotif",
-    authorInitials: "TM",
+    category: "Teknologi & PPLG",
+    date: "28 Okt 2026",
+    isoDate: "2026-10-28",
+    readTime: "6 mnt baca",
+    views: 1420,
+    image: "/images/samples/berita-opsi-arisa-2026.webp",
+    author: "Tim Riset PPLG",
+    authorRole: "PPLG SMK Marhas",
+    authorInitials: "RP",
     featured: true,
   },
   {
-    id: "spmb-gelombang-1-smk-marhas-2027",
+    id: "edunomics-artha-ai-juara-3-odc-jawa-barat-2025",
     title:
-      "Pembukaan SPMB 2027 SMK Marhas Margahayu: Jalur Prestasi dan Minat Bakat Resmi Dibuka",
+      "EDUNOMICS & ARTHA AI Antar SMK Marhas Raih Juara 3 October Digital Creativity (ODC) 2025 Se-Jawa Barat",
     excerpt:
-      "Calon peserta didik kini dapat mendaftar secara daring dengan pilihan program keahlian PPLG dan Teknik Mesin Plus Otomotif.",
+      "Berhadapan dengan puluhan tim SMK se-Jawa Barat, inovasi Educational Economic System lengkap dengan asisten ARTHA AI sukses membawa pulang trofi Juara 3 dan dana pembinaan Rp 3.000.000.",
     content: [
-      "Panitia Sistem Penerimaan Murid Baru (SPMB) SMK Marhas Margahayu secara resmi membuka pendaftaran Gelombang 1 untuk tahun ajaran 2027/2028.",
+      "SMK Marhas Margahayu kembali membuktikan kualitas talenta digitalnya pada ajang October Digital Creativity (ODC) 2025 Lomba Inovasi Digital Siswa SMK Se-Jawa Barat.",
     ],
-    category: "Kegiatan",
-    date: "14 Nov 2026",
-    isoDate: "2026-11-14",
-    readTime: "3 mnt baca",
-    views: 1680,
-    image: "/images/hero-marhas-bg.webp",
-    author: "Panitia SPMB 2027",
-    authorRole: "Informasi Sekolah",
-    authorInitials: "SP",
+    category: "Prestasi",
+    date: "20 Okt 2025",
+    isoDate: "2025-10-20",
+    readTime: "5 mnt baca",
+    views: 1290,
+    image: "/images/samples/prestasi-odc-edunomics-2025.webp",
+    author: "Redaksi Humas Marhas",
+    authorRole: "Humas SMK Marhas",
+    authorInitials: "HM",
     featured: true,
   },
 ];
@@ -358,8 +360,44 @@ export default function BeritaPage() {
                   className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10"
                 />
 
-                {/* Top Search Overlay Bar inside Hero */}
-                <div className="absolute top-4 right-4 left-4 z-10 flex items-center justify-end gap-3 sm:top-6 sm:right-7 sm:left-7">
+                {/* Top Search Overlay Bar & Left/Right Slide Arrows inside Hero */}
+                <div className="absolute top-4 right-4 left-4 z-20 flex items-center justify-between gap-3 sm:top-6 sm:right-7 sm:left-7">
+                  {featuredArticles.length > 1 ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroIndex(
+                            (prev) =>
+                              (prev - 1 + featuredArticles.length) %
+                              featuredArticles.length,
+                          )
+                        }
+                        aria-label="Slide berita utama sebelumnya"
+                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition hover:bg-white hover:text-slate-900"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroIndex(
+                            (prev) => (prev + 1) % featuredArticles.length,
+                          )
+                        }
+                        aria-label="Slide berita utama berikutnya"
+                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition hover:bg-white hover:text-slate-900"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                      <span className="hidden rounded-full bg-black/35 px-3 py-1 text-[11px] font-semibold text-white/90 tabular-nums backdrop-blur-md sm:inline-flex">
+                        {safeHeroIndex + 1} / {featuredArticles.length}
+                      </span>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
+
                   <div className="relative hidden w-64 sm:block md:w-72">
                     <input
                       type="search"
@@ -649,6 +687,14 @@ export default function BeritaPage() {
           )}
         </div>
       </main>
+
+      <ReusableEmbedShowcase
+        pageKey="berita"
+        eyebrow="Reels & Video Berita"
+        title="Sorotan Video & Instagram Reels Sekolah"
+        subtitle="Tonton langsung dokumentasi kegiatan, prestasi, dan program unggulan SMK Marhas Margahayu."
+        maxItems={6}
+      />
     </div>
   );
 }

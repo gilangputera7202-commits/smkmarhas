@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import EditorialBackButton from "@/components/EditorialBackButton";
 import Navbar from "@/components/Navbar";
+import RichContentRenderer from "@/components/RichContentRenderer";
 import ShareBar from "@/components/ShareBar";
 import { resolveMediaUrl } from "@/lib/api";
 import {
@@ -193,9 +194,9 @@ async function EkstrakurikulerDetailContent({
             </div>
 
             {/* Full Description */}
-            <p className="mt-7 whitespace-pre-line text-[15px] leading-[1.82] text-slate-700 sm:text-base">
-              {item.description}
-            </p>
+            <div className="mt-7">
+              <RichContentRenderer content={item.description} />
+            </div>
 
             {/* Objectives & Routine Activities */}
             {((item.objectives && item.objectives.length > 0) ||

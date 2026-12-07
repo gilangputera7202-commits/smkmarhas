@@ -5,16 +5,30 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileText,
+  Film,
   FolderOpen,
   Grid2X2,
   HardDrive,
+  Link2,
   List,
+  Pencil,
+  Play,
+  Plus,
   RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import MediaEmbedPlayer, {
+  getPlatformBadgeMeta,
+  type MediaEmbedPlatform,
+} from "@/components/MediaEmbedPlayer";
+import { EMBED_TARGET_PAGE_OPTIONS } from "@/components/ReusableEmbedShowcase";
 import AdminModal from "@/components/admin/AdminModal";
 import {
   MinimalPageHeader,
@@ -25,6 +39,28 @@ import AdminSelect from "@/components/admin/AdminSelect";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdmin } from "@/lib/admin-context";
 import { resolveMediaUrl } from "@/lib/api";
+
+interface MediaUploadPolicy {
+  allowVideoUpload: boolean;
+  maxVideoSizeMb: number;
+  maxImageSizeMb: number;
+  maxDocSizeMb: number;
+  allowExternalEmbeds: boolean;
+}
+
+interface AdminMediaEmbedRecord {
+  id: string;
+  title: string;
+  platform: MediaEmbedPlatform;
+  sourceUrl: string;
+  caption: string | null;
+  thumbnailUrl: string | null;
+  targetPages: string[];
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  _count?: { newsArticles: number };
+}
 
 interface DriveMediaItem {
   id: string;
@@ -78,7 +114,10 @@ export default function AdminPustakaPage() {
     confirmAction,
     user,
   } = useAdmin();
-  const { isDark, card, subtleCard } = useMinimalAdminTheme();
+  const { isDark, card, subtleCard, input, label } = useMinimalAdminTheme();
+
+  const [section, setSection] = useState<"drive" | "embeds">("drive");
+  const [policy, setPolicy] = useState<MediaUploadPolicy | null>(null);
 
   const [items, setItems] = useState<DriveMediaItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -95,18 +134,58 @@ export default function AdminPustakaPage() {
   const [dragActive, setDragActive] = useState(false);
 
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | "image" | "pdf">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "image" | "pdf" | "video">("all");
   const [folderFilter, setFolderFilter] = useState("ALL");
   const [uploadFolder, setUploadFolder] = useState("general");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<DriveMediaItem | null>(null);
 
+  // Reusable Embeds CRUD State
+  const [embeds, setEmbeds] = useState<AdminMediaEmbedRecord[]>([]);
+  const [loadingEmbeds, setLoadingEmbeds] = useState(false);
+  const [embedSearch, setEmbedSearch] = useState("");
+  const [embedModalOpen, setEmbedModalOpen] = useState(false);
+  const [editingEmbed, setEditingEmbed] = useState<AdminMediaEmbedRecord | null>(null);
+  const [previewEmbed, setPreviewEmbed] = useState<AdminMediaEmbedRecord | null>(null);
+  const [savingEmbed, setSavingEmbed] = useState(false);
+  const [embTitle, setEmbTitle] = useState("");
+  const [embSource, setEmbSource] = useState("");
+  const [embCaption, setEmbCaption] = useState("");
+  const [embPages, setEmbPages] = useState<string[]>(["berita", "galeri"]);
+  const [embSortOrder, setEmbSortOrder] = useState(0);
+  const [embIsActive, setEmbIsActive] = useState(true);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const canDelete =
     user?.role === "SUPER_ADMIN" || user?.role === "HUMAS_EDITOR";
+  const canDeleteEmbed =
+    user?.role === "SUPER_ADMIN" ||
+    user?.role === "HUMAS_EDITOR" ||
+    user?.role === "BKK_OFFICER";
+
+  const fetchPolicyAndEmbeds = useCallback(async () => {
+    setLoadingEmbeds(true);
+    try {
+      const [pol, embRows] = await Promise.all([
+        adminRequest<MediaUploadPolicy>("/admin/media/policy").catch(() => null),
+        adminRequest<AdminMediaEmbedRecord[]>("/admin/embeds").catch(() => []),
+      ]);
+      if (pol) setPolicy(pol);
+      setEmbeds(embRows);
+    } finally {
+      setLoadingEmbeds(false);
+    }
+  }, [adminRequest]);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      void fetchPolicyAndEmbeds();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [fetchPolicyAndEmbeds]);
 
   const fetchLibrary = useCallback(
     async (opts?: { append?: boolean; offset?: number }) => {
@@ -231,6 +310,135 @@ export default function AdminPustakaPage() {
     }
   };
 
+  const openCreateEmbed = () => {
+    setEditingEmbed(null);
+    setEmbTitle("");
+    setEmbSource("");
+    setEmbCaption("");
+    setEmbPages(["berita", "galeri"]);
+    setEmbSortOrder(embeds.length + 1);
+    setEmbIsActive(true);
+    setEmbedModalOpen(true);
+  };
+
+  const openEditEmbed = (emb: AdminMediaEmbedRecord) => {
+    setEditingEmbed(emb);
+    setEmbTitle(emb.title);
+    setEmbSource(emb.sourceUrl);
+    setEmbCaption(emb.caption || "");
+    setEmbPages(
+      Array.isArray(emb.targetPages) && emb.targetPages.length > 0
+        ? emb.targetPages
+        : ["berita"],
+    );
+    setEmbSortOrder(emb.sortOrder);
+    setEmbIsActive(emb.isActive);
+    setEmbedModalOpen(true);
+  };
+
+  const toggleEmbedPage = (pageKey: string) => {
+    setEmbPages((prev) =>
+      prev.includes(pageKey)
+        ? prev.filter((k) => k !== pageKey)
+        : [...prev, pageKey],
+    );
+  };
+
+  const handleSaveEmbed = async (e: FormEvent) => {
+    e.preventDefault();
+    if (embPages.length === 0) {
+      showToast("Pilih minimal 1 halaman tujuan penayangan embed.", "error");
+      return;
+    }
+    setSavingEmbed(true);
+    try {
+      const payload = {
+        title: embTitle.trim(),
+        sourceUrl: embSource.trim(),
+        caption: embCaption.trim() || undefined,
+        targetPages: embPages,
+        sortOrder: Number(embSortOrder) || 0,
+        isActive: embIsActive,
+      };
+      if (editingEmbed) {
+        await adminRequest(`/admin/embeds/${editingEmbed.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        showToast("Embed reusable diperbarui.");
+      } else {
+        await adminRequest("/admin/embeds", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        showToast("Embed berhasil disimpan ke Pustaka dan siap dipakai ulang.");
+      }
+      setEmbedModalOpen(false);
+      await fetchPolicyAndEmbeds();
+    } catch (err) {
+      showErrorToast(err, "Gagal menyimpan embed ke Pustaka.");
+    } finally {
+      setSavingEmbed(false);
+    }
+  };
+
+  const handleToggleEmbedActive = async (emb: AdminMediaEmbedRecord) => {
+    const nextActive = !emb.isActive;
+    const ok = await confirmAction({
+      badgeText: nextActive ? "Aktifkan Embed" : "Nonaktifkan Embed",
+      title: nextActive
+        ? `Aktifkan embed "${emb.title}" di seluruh halaman target?`
+        : `Nonaktifkan embed "${emb.title}" sementara?`,
+      description: nextActive
+        ? "Embed ini akan tampil kembali di halaman publik yang ditautkan."
+        : "Embed disembunyikan dari halaman publik namun tetap tersimpan di Pustaka untuk dipakai ulang nanti.",
+      confirmLabel: nextActive ? "Aktifkan" : "Nonaktifkan",
+      tone: nextActive ? "info" : "warning",
+    });
+    if (!ok) return;
+    try {
+      await adminRequest(`/admin/embeds/${emb.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      showToast(nextActive ? "Embed diaktifkan." : "Embed dinonaktifkan.");
+      await fetchPolicyAndEmbeds();
+    } catch (err) {
+      showErrorToast(err, "Gagal mengubah status embed.");
+    }
+  };
+
+  const handleDeleteEmbed = async (emb: AdminMediaEmbedRecord) => {
+    const ok = await confirmAction({
+      badgeText: "Hapus Pustaka Embed",
+      title: `Hapus embed "${emb.title}"?`,
+      description:
+        "Embed akan dihapus dari seluruh halaman tujuan. Artikel berita yang menautkannya tetap aman (tautan embed akan dilepas).",
+      confirmLabel: "Hapus Embed",
+      tone: "danger",
+    });
+    if (!ok) return;
+    try {
+      await adminRequest(`/admin/embeds/${emb.id}`, { method: "DELETE" });
+      showToast("Embed dihapus dari Pustaka.");
+      await fetchPolicyAndEmbeds();
+    } catch (err) {
+      showErrorToast(err, "Gagal menghapus embed.");
+    }
+  };
+
+  const filteredEmbeds = useMemo(() => {
+    const q = embedSearch.trim().toLowerCase();
+    if (!q) return embeds;
+    return embeds.filter(
+      (e) =>
+        e.title.toLowerCase().includes(q) ||
+        (e.caption || "").toLowerCase().includes(q) ||
+        e.sourceUrl.toLowerCase().includes(q) ||
+        e.platform.toLowerCase().includes(q),
+    );
+  }, [embeds, embedSearch]);
+
   const folderOptions = useMemo(
     () => [
       { value: "ALL", label: "Semua Folder" },
@@ -247,22 +455,262 @@ export default function AdminPustakaPage() {
   return (
     <div className="space-y-5">
       <MinimalPageHeader
-        title="Pustaka Media Sekolah"
-        description="Penyimpanan terpusat gambar WebP teroptimasi dan dokumen PDF resmi (layaknya Google Drive) untuk dipakai ulang di seluruh portal."
-        countLabel={`${summary.totalFiles} Berkas · ${formatBytes(summary.totalBytes)}`}
-        actionLabel={uploading ? "Mengunggah..." : "Unggah Berkas"}
-        onAction={() => fileInputRef.current?.click()}
+        title="Pustaka Media & Embed Reusable"
+        description="Penyimpanan terpusat gambar WebP, PDF, video MP4/WebM (sesuai pengaman Pengaturan), serta Pustaka Embed sosial lintas halaman."
+        countLabel={`${summary.totalFiles} Berkas · ${embeds.length} Embed`}
+        actionLabel={
+          section === "embeds"
+            ? "Tambah Embed Reusable"
+            : uploading
+              ? "Mengunggah..."
+              : "Unggah Berkas"
+        }
+        onAction={
+          section === "embeds"
+            ? openCreateEmbed
+            : () => fileInputRef.current?.click()
+        }
       />
+
+      {/* Top Workspace Switch: Media Drive vs Reusable Embed Library */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={`inline-flex rounded-full border p-1 ${
+            isDark
+              ? "border-white/10 bg-white/[0.03]"
+              : "border-slate-200 bg-white"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setSection("drive")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              section === "drive"
+                ? "bg-[#111315] text-white"
+                : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
+            }`}
+          >
+            <HardDrive className="h-3.5 w-3.5" />
+            Berkas Media ({summary.totalFiles})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("embeds")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              section === "embeds"
+                ? "bg-[#111315] text-white"
+                : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
+            }`}
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            Pustaka Embed Reusable ({embeds.length})
+          </button>
+        </div>
+
+        {policy && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 ${
+                policy.allowVideoUpload
+                  ? "bg-emerald-500/12 text-emerald-600"
+                  : "bg-amber-500/15 text-amber-600"
+              }`}
+            >
+              {policy.allowVideoUpload ? (
+                <>
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Upload Video Aktif (Maks. {policy.maxVideoSizeMb} MB)
+                </>
+              ) : (
+                <>
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  Upload Video Dimatikan (Pengaturan)
+                </>
+              )}
+            </span>
+          </div>
+        )}
+      </div>
 
       <input
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/png,image/jpeg,image/webp,application/pdf"
+        accept={
+          policy?.allowVideoUpload !== false
+            ? "image/png,image/jpeg,image/webp,application/pdf,video/mp4,video/webm"
+            : "image/png,image/jpeg,image/webp,application/pdf"
+        }
         onChange={(e) => void handleUploadFiles(e.target.files)}
         className="hidden"
       />
 
+      {section === "embeds" ? (
+        <div className="space-y-4">
+          <MinimalSearchFilterBar
+            search={embedSearch}
+            onSearchChange={setEmbedSearch}
+            searchPlaceholder="Cari judul embed, caption, atau tautan Instagram/YouTube..."
+            rightExtra={
+              <button
+                type="button"
+                onClick={openCreateEmbed}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#111315] px-4 py-2 text-xs font-bold text-white hover:bg-[#252930]"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#d8f664]" />
+                Simpan Embed Baru
+              </button>
+            }
+          />
+
+          {loadingEmbeds ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className={`rounded-[22px] border p-4 ${card}`}>
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="mt-2 h-14 w-full rounded-xl" />
+                </div>
+              ))}
+            </div>
+          ) : filteredEmbeds.length === 0 ? (
+            <div
+              className={`flex flex-col items-center justify-center rounded-[26px] border border-dashed py-16 text-center ${subtleCard}`}
+            >
+              <Link2 className="h-9 w-9 text-slate-400" />
+              <p className="mt-3 text-sm font-bold">
+                Belum ada item di Pustaka Embed
+              </p>
+              <p className="mt-1 max-w-md text-xs text-slate-400">
+                Tempel tautan atau kode blockquote Instagram Reels, YouTube, TikTok, atau video unggahan agar dapat dipakai ulang (re-use) di Berita maupun halaman publik lainnya.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredEmbeds.map((emb) => {
+                const badge = getPlatformBadgeMeta(emb.platform);
+                const BadgeIcon = badge.icon;
+                const pages = Array.isArray(emb.targetPages)
+                  ? emb.targetPages
+                  : [];
+                return (
+                  <article
+                    key={emb.id}
+                    className={`flex flex-col justify-between rounded-[22px] border p-4 transition ${card} ${
+                      !emb.isActive ? "opacity-65" : ""
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${badge.badgeClass}`}
+                        >
+                          <BadgeIcon className="h-3 w-3" />
+                          {badge.label}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            emb.isActive
+                              ? "bg-emerald-500/12 text-emerald-600"
+                              : "bg-slate-500/15 text-slate-400"
+                          }`}
+                        >
+                          {emb.isActive ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2.5 line-clamp-2 text-sm font-bold leading-snug">
+                        {emb.title}
+                      </h3>
+
+                      {emb.caption && (
+                        <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-400">
+                          {emb.caption}
+                        </p>
+                      )}
+
+                      <p className="mt-2 truncate font-mono text-[10.5px] text-sky-600 dark:text-sky-400">
+                        {emb.sourceUrl}
+                      </p>
+
+                      {/* Target Pages Badges */}
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {pages.map((p) => (
+                          <span
+                            key={p}
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                              isDark
+                                ? "bg-white/[0.06] text-slate-300"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            /{p === "home" ? "" : p}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div
+                      className={`mt-4 flex items-center justify-between gap-2 border-t pt-3 ${
+                        isDark ? "border-white/[0.06]" : "border-slate-100"
+                      }`}
+                    >
+                      <span className="text-[11px] text-slate-400">
+                        Dipakai di {emb._count?.newsArticles ?? 0} berita · #{emb.sortOrder}
+                      </span>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewEmbed(emb)}
+                          title="Pratinjau embed"
+                          className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-sky-500/10 hover:text-sky-500"
+                        >
+                          <Play className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleEmbedActive(emb)}
+                          title={emb.isActive ? "Nonaktifkan" : "Aktifkan"}
+                          className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-amber-500/10 hover:text-amber-500"
+                        >
+                          {emb.isActive ? (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditEmbed(emb)}
+                          title="Edit embed & halaman tujuan"
+                          className={`cursor-pointer rounded-lg p-1.5 text-slate-400 ${
+                            isDark
+                              ? "hover:bg-white/8 hover:text-white"
+                              : "hover:bg-slate-100 hover:text-slate-900"
+                          }`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        {canDeleteEmbed && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteEmbed(emb)}
+                            title="Hapus embed"
+                            className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
       {/* Drive Storage Overview + Drag & Drop Uploader */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div
@@ -290,10 +738,10 @@ export default function AdminPustakaPage() {
             </div>
             <div>
               <p className="text-sm font-bold">
-                Seret &amp; lepas gambar atau dokumen PDF di sini
+                Seret &amp; lepas gambar, dokumen PDF{policy?.allowVideoUpload !== false ? ", atau video MP4/WebM" : ""} di sini
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
-                Gambar otomatis dikonversi ke format WebP ringan (maks. 5 MB/gambar, PDF maks. 10 MB).
+                Gambar otomatis dikonversi ke WebP (maks. {policy?.maxImageSizeMb ?? 5} MB), PDF maks. {policy?.maxDocSizeMb ?? 10} MB{policy?.allowVideoUpload !== false ? `, Video MP4/WebM maks. ${policy?.maxVideoSizeMb ?? 25} MB` : " (Unggah video dinonaktifkan di Pengaturan)"}.
               </p>
             </div>
           </div>
@@ -371,9 +819,12 @@ export default function AdminPustakaPage() {
           { key: "all", label: "Semua Berkas" },
           { key: "image", label: "Gambar" },
           { key: "pdf", label: "Dokumen PDF" },
+          { key: "video", label: "Video (MP4/WebM)" },
         ]}
         activeTab={typeFilter}
-        onTabChange={(k) => setTypeFilter(k as "all" | "image" | "pdf")}
+        onTabChange={(k) =>
+          setTypeFilter(k as "all" | "image" | "pdf" | "video")
+        }
         rightExtra={
           <div className="flex items-center gap-2">
             <AdminSelect
@@ -450,6 +901,7 @@ export default function AdminPustakaPage() {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {items.map((item) => {
             const isPdf = item.mimeType === "application/pdf";
+            const isVideo = item.mimeType.startsWith("video/");
             const isCopied = copiedId === item.id;
             return (
               <div
@@ -466,6 +918,18 @@ export default function AdminPustakaPage() {
                       <FileText className="h-8 w-8" />
                       <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold">
                         PDF
+                      </span>
+                    </div>
+                  ) : isVideo ? (
+                    <div className="relative flex h-full w-full items-center justify-center bg-slate-950 text-white">
+                      <video
+                        src={resolveMediaUrl(item.url)}
+                        preload="metadata"
+                        muted
+                        className="h-full w-full object-cover opacity-80"
+                      />
+                      <span className="absolute flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white">
+                        <Film className="h-4 w-4 text-[#d8f664]" />
                       </span>
                     </div>
                   ) : (
@@ -564,6 +1028,7 @@ export default function AdminPustakaPage() {
             >
               {items.map((item) => {
                 const isPdf = item.mimeType === "application/pdf";
+                const isVideo = item.mimeType.startsWith("video/");
                 return (
                   <tr key={item.id} className="hover:bg-slate-500/[0.03]">
                     <td className="px-5 py-3">
@@ -575,6 +1040,8 @@ export default function AdminPustakaPage() {
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
                           {isPdf ? (
                             <FileText className="h-4 w-4 text-rose-500" />
+                          ) : isVideo ? (
+                            <Film className="h-4 w-4 text-emerald-600" />
                           ) : (
                             <img
                               src={resolveMediaUrl(item.url)}
@@ -653,6 +1120,8 @@ export default function AdminPustakaPage() {
           </button>
         )}
       </div>
+        </>
+      )}
 
       {/* Preview & Info Modal */}
       <AdminModal
@@ -669,6 +1138,14 @@ export default function AdminPustakaPage() {
                   <FileText className="h-12 w-12" />
                   <p className="text-xs font-bold">{previewItem.originalName}</p>
                 </div>
+              ) : previewItem.mimeType.startsWith("video/") ? (
+                <video
+                  src={resolveMediaUrl(previewItem.url)}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="max-h-72 w-full rounded-xl bg-black"
+                />
               ) : (
                 <img
                   src={resolveMediaUrl(previewItem.url)}
@@ -736,6 +1213,152 @@ export default function AdminPustakaPage() {
                 </button>
               )}
             </div>
+          </div>
+        )}
+      </AdminModal>
+
+      {/* Reusable Embed Create / Edit Modal */}
+      <AdminModal
+        open={embedModalOpen}
+        onClose={() => setEmbedModalOpen(false)}
+        confirmClose={Boolean(embTitle.trim() || embSource.trim() || embCaption.trim())}
+        title={
+          editingEmbed
+            ? "Edit Pustaka Embed Reusable"
+            : "Tambah ke Pustaka Embed Reusable"
+        }
+        subtitle="Simpan 1 kali, lalu tampilkan di banyak halaman atau pilih ulang di editor Berita"
+      >
+        <form onSubmit={(e) => void handleSaveEmbed(e)} className="space-y-3.5">
+          <div>
+            <label className={label}>Judul Konten Embed</label>
+            <input
+              type="text"
+              required
+              minLength={3}
+              value={embTitle}
+              onChange={(e) => setEmbTitle(e.target.value)}
+              placeholder="Contoh: SPMB SMK MARHAS Margahayu TA 2026/2027"
+              className={input}
+            />
+          </div>
+
+          <div>
+            <label className={label}>
+              Tautan URL atau Kode Blockquote Instagram / YouTube / TikTok / Video (/uploads/...)
+            </label>
+            <textarea
+              rows={3}
+              required
+              value={embSource}
+              onChange={(e) => setEmbSource(e.target.value)}
+              placeholder='Tempel URL (https://www.instagram.com/reel/...) atau tempel seluruh <blockquote class="instagram-media">...</blockquote>'
+              className={input}
+            />
+          </div>
+
+          <div>
+            <label className={label}>Caption / Deskripsi Singkat</label>
+            <textarea
+              rows={3}
+              value={embCaption}
+              onChange={(e) => setEmbCaption(e.target.value)}
+              placeholder="Ringkasan informasi konten untuk ditampilkan bersama embed..."
+              className={input}
+            />
+          </div>
+
+          <div>
+            <label className={label}>
+              Halaman Publik Tujuan (Pilih satu atau lebih untuk Re-use)
+            </label>
+            <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {EMBED_TARGET_PAGE_OPTIONS.map((opt) => {
+                const checked = embPages.includes(opt.key);
+                return (
+                  <label
+                    key={opt.key}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                      checked
+                        ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        : isDark
+                          ? "border-white/10 bg-white/[0.02] text-slate-300"
+                          : "border-slate-200 bg-slate-50/70 text-slate-700"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleEmbedPage(opt.key)}
+                      className="h-3.5 w-3.5 rounded accent-[#0f6e47]"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={label}>Urutan Prioritas</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={embSortOrder}
+                onChange={(e) => setEmbSortOrder(Number(e.target.value) || 0)}
+                className={input}
+              />
+            </div>
+            <div className="flex items-end pb-2">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                <input
+                  type="checkbox"
+                  checked={embIsActive}
+                  onChange={(e) => setEmbIsActive(e.target.checked)}
+                  className="h-4 w-4 rounded accent-[#0e1726]"
+                />
+                <span>Tayangkan aktif di halaman tujuan</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3">
+            <button
+              type="button"
+              onClick={() => setEmbedModalOpen(false)}
+              className="cursor-pointer rounded-xl px-4 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={savingEmbed}
+              className="cursor-pointer rounded-xl bg-[#0e1726] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1e293b] disabled:opacity-50"
+            >
+              {savingEmbed ? "Menyimpan..." : "Simpan ke Pustaka Embed"}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Live Embed Player Preview Modal */}
+      <AdminModal
+        open={Boolean(previewEmbed)}
+        onClose={() => setPreviewEmbed(null)}
+        title={previewEmbed?.title || "Pratinjau Embed"}
+        subtitle={previewEmbed?.sourceUrl || ""}
+      >
+        {previewEmbed && (
+          <div className="space-y-3">
+            <MediaEmbedPlayer
+              sourceUrl={previewEmbed.sourceUrl}
+              title={previewEmbed.title}
+              caption={previewEmbed.caption}
+              compact
+              deferIframe={false}
+            />
           </div>
         )}
       </AdminModal>

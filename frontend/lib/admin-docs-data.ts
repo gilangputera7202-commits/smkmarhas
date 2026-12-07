@@ -366,6 +366,25 @@ export const DOC_PAGES: DocPageItem[] = [
         endpoints: [
           {
             method: "GET",
+            path: "/api/v1/docs",
+            auth: "Public · Swagger UI",
+            description:
+              "Antarmuka interaktif Swagger UI OpenAPI 3.1 (tujuan redirect otomatis dari root URL backend /).",
+            schema: {
+              responseStatus: 200,
+              responseSchemaName: "Swagger UI HTML (OpenAPI 3.1.0)",
+              responseFields: [
+                {
+                  name: "html",
+                  type: "text/html",
+                  description:
+                    "Halaman interaktif Swagger UI 5 yang otomatis memuat /api/v1/docs/openapi.json.",
+                },
+              ],
+            },
+          },
+          {
+            method: "GET",
             path: "/api/v1/docs/openapi.json",
             auth: "Public · OpenAPI 3.1.0",
             description: "Dokumen JSON OpenAPI 3.1.0 murni untuk diimpor ke Swagger UI, Postman, Insomnia, atau Bruno.",
@@ -786,8 +805,49 @@ export const DOC_PAGES: DocPageItem[] = [
                 { name: "category", type: "string", required: true, constraints: "max 80 chars", description: "Kategori berita sekolah." },
                 { name: "imageUrl", type: "string", required: true, constraints: "max 500 chars", description: "URL gambar sampul utama." },
                 { name: "authorName / authorRole / readTime", type: "string", required: false, description: "Atribusi penulis & estimasi baca." },
+                { name: "videoUrl", type: "string", required: false, constraints: "max 500 chars", description: "URL video unggahan MP4/WebM dari Pustaka Media (reusable)." },
+                { name: "embedUrl", type: "string", required: false, constraints: "max 12000 chars", description: "Tautan langsung Instagram/YouTube/TikTok atau tempel kode blockquote Instagram." },
+                { name: "embedId", type: "string", required: false, description: "ID relasi Pustaka Embed (MediaEmbed) yang dipakai ulang di artikel." },
                 { name: "isFeatured", type: "boolean", required: false, description: "Tampilkan di headline beranda." },
                 { name: "status", type: "PublishStatus", required: false, constraints: "DRAFT|PUBLISHED|ARCHIVED", description: "Status publikasi." },
+              ],
+            },
+          },
+          {
+            method: "POST",
+            path: "/api/v1/admin/bkk-posters",
+            auth: "SUPER_ADMIN, BKK_OFFICER",
+            description: "Menambah poster lowongan kerja untuk etalase 4-10 poster di bagian atas /bursa-kerja (GET / PATCH / DELETE tersedia di /admin/bkk-posters/:id).",
+            schema: {
+              contentType: "application/json",
+              requestSchemaName: "CreateBkkPosterDto",
+              requestFields: [
+                { name: "title", type: "string", required: true, constraints: "3..200 chars", description: "Judul poster lowongan." },
+                { name: "companyName", type: "string", required: true, constraints: "2..180 chars", description: "Nama perusahaan/instansi." },
+                { name: "category", type: "BkkPosterCategory", required: false, constraints: "LOWONGAN|MAGANG|CAMPUS_HIRING|INFO_BKK", description: "Kategori poster." },
+                { name: "imageUrl", type: "string", required: true, constraints: "3..500 chars", description: "URL poster WebP dari Pustaka Media." },
+                { name: "caption", type: "string", required: false, constraints: "max 2000 chars", description: "Keterangan singkat posisi & persyaratan." },
+                { name: "linkUrl", type: "string", required: false, constraints: "max 500 chars", description: "Tautan pendaftaran atau detail lowongan terkait." },
+                { name: "isActive", type: "boolean", required: false, description: "Status tayang (maksimal 10 poster aktif sekaligus)." },
+                { name: "sortOrder", type: "integer", required: false, description: "Urutan tampil di grid." },
+              ],
+            },
+          },
+          {
+            method: "POST",
+            path: "/api/v1/admin/embeds",
+            auth: "All Admin Roles",
+            description: "Menyimpan embed sosial (Instagram Reels/Post, YouTube, TikTok) atau video unggahan ke Pustaka Embed agar dapat dipakai ulang (re-use) di berbagai halaman.",
+            schema: {
+              contentType: "application/json",
+              requestSchemaName: "CreateMediaEmbedDto",
+              requestFields: [
+                { name: "title", type: "string", required: true, constraints: "3..220 chars", description: "Judul konten embed." },
+                { name: "sourceUrl", type: "string", required: true, constraints: "5..12000 chars", description: "URL langsung atau kode HTML blockquote Instagram (dinormalisasi aman di server)." },
+                { name: "caption", type: "string", required: false, constraints: "max 4000 chars", description: "Deskripsi / ringkasan caption." },
+                { name: "targetPages", type: "string[]", required: false, constraints: "home|berita|pengumuman|prestasi|jurusan-pplg|jurusan-teknik-mesin|bursa-kerja|ekstrakurikuler|fasilitas|galeri|guru-staf", description: "Daftar halaman publik tempat embed otomatis tampil." },
+                { name: "isActive", type: "boolean", required: false, description: "Status aktif tayang." },
+                { name: "sortOrder", type: "integer", required: false, description: "Urutan prioritas tampil." },
               ],
             },
           },
@@ -1010,15 +1070,31 @@ export const DOC_PAGES: DocPageItem[] = [
         title: "Media Drive Endpoints (/admin/media)",
         endpoints: [
           {
+            method: "GET",
+            path: "/api/v1/admin/media/policy",
+            auth: "All Admin Roles",
+            description: "Membaca kebijakan pengaman media aktif dari school_settings['media_upload_policy'] (toggle unggah video, batas MB video/gambar/PDF, toggle embed eksternal).",
+            schema: {
+              responseStatus: 200,
+              responseSchemaName: "ApiEnvelope<MediaUploadPolicy>",
+              responseFields: [
+                { name: "allowVideoUpload", type: "boolean", description: "Sakelar pengaman on/off unggahan video MP4/WebM." },
+                { name: "maxVideoSizeMb", type: "integer (1..50)", description: "Batas maksimum ukuran video (default 25 MB)." },
+                { name: "maxImageSizeMb / maxDocSizeMb", type: "integer", description: "Batas maksimum ukuran gambar dan PDF." },
+                { name: "allowExternalEmbeds", type: "boolean", description: "Sakelar pengaman tampilkan/sembunyikan embed eksternal (IG/YT/TikTok)." },
+              ],
+            },
+          },
+          {
             method: "POST",
             path: "/api/v1/admin/media/upload",
             auth: "All Admin Roles",
-            description: "Unggah foto JPG/PNG/WebP (maks 5 MB -> auto WebP <=1920px) atau PDF (maks 10 MB).",
+            description: "Unggah foto JPG/PNG/WebP (auto WebP <=1920px), dokumen PDF, atau video MP4/WebM sesuai batas & pengaman di /admin/pengaturan.",
             schema: {
               contentType: "multipart/form-data",
               requestSchemaName: "MediaUploadMultipart",
               requestFields: [
-                { name: "file", type: "binary (image/pdf)", required: true, constraints: "verified magic bytes", description: "Berkas gambar atau PDF asli." },
+                { name: "file", type: "binary (image/pdf/video)", required: true, constraints: "verified magic bytes (ftyp/EBML/%PDF/WebP/PNG/JPG)", description: "Berkas gambar, PDF, atau video MP4/WebM asli." },
                 { name: "folder", type: "string", required: false, constraints: "a-z0-9-_", description: "Nama folder pengelompokan di Pustaka." },
               ],
               responseStatus: 201,
@@ -1033,7 +1109,7 @@ export const DOC_PAGES: DocPageItem[] = [
             method: "GET",
             path: "/api/v1/admin/media/library",
             auth: "All Admin Roles",
-            description: "Paginasi & pencarian aset Pustaka Media (?q=&folder=&type=all|image|pdf&skip=0&take=30).",
+            description: "Paginasi & pencarian aset Pustaka Media (?q=&folder=&type=all|image|pdf|video&skip=0&take=30).",
           },
         ],
       },
@@ -1211,24 +1287,24 @@ async function handleDelete(id: string, name: string) {
     tab: "tech",
     group: "Infrastruktur",
     eyebrow: "Infrastruktur",
-    title: "Skema 22 Model & 8 Migrasi",
+    title: "Skema 24 Model & 9 Migrasi",
     subtitle:
-      "Pemetaan 22 model tabel MySQL Prisma (termasuk ApiDocDocument), 13 enum, dan indeks komposit.",
+      "Pemetaan 24 model tabel MySQL Prisma (termasuk BkkPoster, MediaEmbed & ApiDocDocument), 15 enum, dan indeks komposit.",
     iconName: "database",
     intro:
-      "Skema backend/prisma/schema.prisma memuat 22 model relasional dengan 8 migrasi berurutan untuk performa tinggi.",
+      "Skema backend/prisma/schema.prisma memuat 24 model relasional dengan 9 migrasi berurutan untuk performa tinggi.",
     sections: [
       {
         id: "ringkasan-22-model",
-        title: "Daftar 22 Model Prisma",
+        title: "Daftar 24 Model Prisma",
         table: {
           headers: ["Domain", "Model Prisma", "Indeks Utama"],
           rows: [
             ["Auth & Audit", "User, AdminSession, AuditLog", "[role, isActive], [revokedAt, expiresAt], [refreshTokenHash], [createdAt]"],
-            ["Media & Docs .md", "MediaAsset, ApiDocDocument", "[folder, createdAt], [mimeType, createdAt], [tab, groupName, createdAt]"],
-            ["Publikasi", "Announcement, NewsArticle, Achievement", "[status, isPinned, publishedAt], [status, expiresAt, publishedAt], [status, publishedAt]"],
+            ["Media, Embed & Docs", "MediaAsset, MediaEmbed, ApiDocDocument", "[folder, createdAt], [isActive, sortOrder], [platform, isActive], [tab, groupName, createdAt]"],
+            ["Publikasi", "Announcement, NewsArticle, Achievement", "[status, isPinned, publishedAt], [status, expiresAt, publishedAt], [embedId]"],
             ["Akademik", "Program, ProgramProject", "[isActive, sortOrder], [programId, sortOrder]"],
-            ["Karier BKK", "IndustryPartner, BkkJob, BkkApplication", "[status, createdAt], [status, major, jobType], [jobId, status]"],
+            ["Karier BKK", "IndustryPartner, BkkJob, BkkApplication, BkkPoster", "[status, createdAt], [status, major, jobType], [jobId, status], [isActive, sortOrder]"],
             ["Profil", "TeacherStaff, Facility, Extracurricular, GalleryItem", "[isActive, orgTier, sortOrder], [isActive, campus, sortOrder]"],
             ["Layanan", "Testimonial, Faq, ContactInquiry, SchoolSetting, AnalyticsEventDaily", "[status, createdAt], @@unique([eventDate, metricKey])"],
           ],

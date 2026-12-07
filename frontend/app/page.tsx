@@ -7,6 +7,7 @@ import JsonLd, { buildOrganizationJsonLd } from "@/components/JsonLd";
 import PartnersMarqueeSection from "@/components/PartnersMarqueeSection";
 import PrincipalWelcomeSection from "@/components/PrincipalWelcomeSection";
 import ProgramsShowcaseSection from "@/components/ProgramsShowcaseSection";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import TestimonialsSection from "@/components/TestimonialsSection";
 
 export default function Home() {
@@ -21,6 +22,13 @@ export default function Home() {
       <HomeAchievementsSection />
       <PartnersMarqueeSection />
       <TestimonialsSection />
+      <ReusableEmbedShowcase
+        pageKey="home"
+        eyebrow="Instagram Reels & Video"
+        title="Sorotan Kegiatan & Info SPMB @marhasupdate"
+        subtitle="Cuplikan profil jurusan, karya praktik siswa, dan informasi terbaru SMK Marhas Margahayu."
+        maxItems={4}
+      />
       <FaqSection />
     </main>
   );

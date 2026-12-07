@@ -1,12 +1,76 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import BkkApplyForm from "@/components/BkkApplyForm";
 import BkkPanduanChevron from "@/components/BkkPanduanChevron";
 import EditorialSelect from "@/components/EditorialSelect";
 import Navbar from "@/components/Navbar";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import { API_BASE_URL, type ApiEnvelope, publicFetch, resolveMediaUrl } from "@/lib/api";
+
+type BkkPosterCategory = "LOWONGAN" | "MAGANG" | "CAMPUS_HIRING" | "INFO_BKK";
+
+interface BkkPosterItem {
+  id: string;
+  title: string;
+  companyName: string;
+  category: BkkPosterCategory;
+  imageUrl: string;
+  caption?: string | null;
+  linkUrl?: string | null;
+  sortOrder?: number;
+}
+
+const POSTER_CATEGORY_LABEL: Record<BkkPosterCategory, string> = {
+  LOWONGAN: "Lowongan Kerja",
+  MAGANG: "Program Magang",
+  CAMPUS_HIRING: "Campus Hiring",
+  INFO_BKK: "Info BKK",
+};
+
+const FALLBACK_BKK_POSTERS: BkkPosterItem[] = [
+  {
+    id: "fallback-ingoude-admin",
+    title: "Staff Administrasi",
+    companyName: "Ingoude Company",
+    category: "LOWONGAN",
+    imageUrl: "/images/bkk-posters/ingoude-staff-administrasi.webp",
+    caption:
+      "Terbuka untuk lulusan SMA/SMK, teliti, disiplin, dan komunikatif. Pengiriman CV dilakukan melalui kanal resmi pada poster.",
+    linkUrl: "#lowongan",
+  },
+  {
+    id: "fallback-borcelle-multi",
+    title: "Rekrutmen Multi Bidang",
+    companyName: "Borcelle",
+    category: "LOWONGAN",
+    imageUrl: "/images/bkk-posters/borcelle-lowongan-dibuka.webp",
+    caption:
+      "Posisi tersedia untuk bidang Pemasaran, Produksi & Barang, Akuntansi, dan Teknologi Digital.",
+    linkUrl: "#lowongan",
+  },
+  {
+    id: "fallback-warner-magang",
+    title: "Magang Kreatif & Digital (Jan - Mar 2027)",
+    companyName: "Warner & Spencer",
+    category: "MAGANG",
+    imageUrl: "/images/bkk-posters/warner-spencer-magang.webp",
+    caption:
+      "Posisi Graphic Designer, Web Designer, Marketing, dan Video Editor lengkap dengan mentoring serta sertifikat magang.",
+    linkUrl: "#lowongan",
+  },
+  {
+    id: "fallback-staff-admin-okt",
+    title: "Staff Administrasi Kantor",
+    companyName: "Mitra Administrasi Industri",
+    category: "LOWONGAN",
+    imageUrl: "/images/bkk-posters/orange-staff-administrasi.webp",
+    caption:
+      "Pengelolaan arsip dokumen kantor, laporan berkala, dan input sistem. Batas pengiriman lamaran 25 Oktober 2027.",
+    linkUrl: "#lowongan",
+  },
+];
 
 interface TrackedApplication {
   trackingCode: string;
@@ -307,6 +371,8 @@ const PLACEMENT_STEPS = [
 
 export default function BursaKerjaPage() {
   const [jobs, setJobs] = useState<JobVacancy[]>(JOB_VACANCIES);
+  const [posters, setPosters] = useState<BkkPosterItem[]>(FALLBACK_BKK_POSTERS);
+  const [activePoster, setActivePoster] = useState<BkkPosterItem | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMajor, setSelectedMajor] = useState<JobMajor>("Semua");
   const [selectedType, setSelectedType] = useState<JobType>("Semua");
@@ -325,27 +391,31 @@ export default function BursaKerjaPage() {
 
   useEffect(() => {
     let active = true;
-    void publicFetch<
-      Array<{
-        slug: string;
-        title: string;
-        companyName: string;
-        companyLogo: string | null;
-        major: "SEMUA" | "PPLG" | "TEKNIK_MESIN";
-        jobType: "FULL_TIME" | "MAGANG_PKL";
-        location: string;
-        cityTag: string;
-        deadlineLabel: string;
-        quota: string;
-        salaryRange: string;
-        skills: string[];
-        summary: string;
-        requirements: string[];
-        documents: string[];
-        isUrgent: boolean;
-      }>
-    >("/public/bkk-jobs").then((data) => {
-      if (active && data && data.length > 0) {
+    void Promise.all([
+      publicFetch<
+        Array<{
+          slug: string;
+          title: string;
+          companyName: string;
+          companyLogo: string | null;
+          major: "SEMUA" | "PPLG" | "TEKNIK_MESIN";
+          jobType: "FULL_TIME" | "MAGANG_PKL";
+          location: string;
+          cityTag: string;
+          deadlineLabel: string;
+          quota: string;
+          salaryRange: string;
+          skills: string[];
+          summary: string;
+          requirements: string[];
+          documents: string[];
+          isUrgent: boolean;
+        }>
+      >("/public/bkk-jobs"),
+      publicFetch<BkkPosterItem[]>("/public/bkk-posters"),
+    ]).then(([data, posterData]) => {
+      if (!active) return;
+      if (data && data.length > 0) {
         setJobs(
           data.map((d) => ({
             id: d.slug,
@@ -374,94 +444,31 @@ export default function BursaKerjaPage() {
           })),
         );
       }
+      if (posterData && posterData.length > 0) {
+        setPosters(
+          posterData.slice(0, 10).map((p) => ({
+            ...p,
+            imageUrl: resolveMediaUrl(p.imageUrl),
+          })),
+        );
+      }
     });
     return () => {
       active = false;
     };
   }, []);
 
-  const [heroIndex, setHeroIndex] = useState(0);
-  const [isHeroPaused, setIsHeroPaused] = useState(false);
-  const heroTouchStartX = useRef<number | null>(null);
-
-  const heroSpotlights = useMemo(
-    () => [
-      {
-        badge: "Rekrutmen Industri",
-        title: "Penyaluran Karier Lulusan SMK Marhas ke Industri Nasional",
-        excerpt:
-          "Portal resmi Bursa Kerja Khusus (BKK) bagi siswa tingkat akhir dan alumni PPLG maupun Teknik Mesin Plus Otomotif.",
-        image: "/images/fasilitas-kampus.webp",
-        metaTitle: "BKK SMK Marhas",
-        metaSub: "30+ Mitra Aktif • Gratis Tanpa Biaya",
-        jobId: null as string | null,
-      },
-      {
-        badge: "Teknik Mesin • Full-Time",
-        title: "Operator Produksi & Pemesinan CNC - PT Toyota Motor Mfg",
-        excerpt:
-          "Membuka 25 posisi bagi lulusan dan calon lulusan Teknik Mesin Plus Otomotif dengan pembekalan seleksi langsung di kampus.",
-        image: "/images/tmo-hero-bg.webp",
-        metaTitle: "Penempatan Karawang",
-        metaSub: "Tutup 15 Des 2026 • 25 Kandidat",
-        jobId: "toyota-operator-cnc",
-      },
-      {
-        badge: "PPLG • Full-Time",
-        title: "Junior Web & Support Engineer - ASUS Indonesia",
-        excerpt:
-          "Kesempatan berkarier untuk talenta digital jurusan PPLG dalam pengembangan aplikasi web modern dan dukungan sistem regional.",
-        image: "/images/pplg-hero-bg.webp",
-        metaTitle: "Penempatan Bandung / Jakarta",
-        metaSub: "Tutup 20 Des 2026 • 8 Kandidat",
-        jobId: "asus-junior-frontend",
-      },
-    ],
-    [],
-  );
-
   useEffect(() => {
-    if (isHeroPaused || activeJob) return;
-    const timer = setInterval(() => {
-      if (!document.hidden && window.scrollY < 560) {
-        setHeroIndex((prev) => (prev + 1) % heroSpotlights.length);
-      }
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [isHeroPaused, activeJob, heroSpotlights.length]);
-
-  const handleHeroTouchStart = (e: React.TouchEvent) => {
-    setIsHeroPaused(true);
-    heroTouchStartX.current = e.touches[0]?.clientX ?? null;
-  };
-
-  const handleHeroTouchEnd = (e: React.TouchEvent) => {
-    const startX = heroTouchStartX.current;
-    const endX = e.changedTouches[0]?.clientX ?? null;
-    if (startX !== null && endX !== null && heroSpotlights.length > 1) {
-      const dx = endX - startX;
-      if (dx < -40) {
-        setHeroIndex((prev) => (prev + 1) % heroSpotlights.length);
-      } else if (dx > 40) {
-        setHeroIndex(
-          (prev) => (prev - 1 + heroSpotlights.length) % heroSpotlights.length,
-        );
-      }
-    }
-    heroTouchStartX.current = null;
-    setIsHeroPaused(false);
-  };
-
-  const activeSpotlight = heroSpotlights[heroIndex] ?? heroSpotlights[0];
-
-  useEffect(() => {
-    if (!activeJob) return;
+    if (!activeJob && !activePoster) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveJob(null);
+      if (e.key === "Escape") {
+        setActiveJob(null);
+        setActivePoster(null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeJob]);
+  }, [activeJob, activePoster]);
 
   const majorCounts = useMemo(
     () => ({
@@ -535,12 +542,12 @@ export default function BursaKerjaPage() {
     <div className="min-h-screen bg-white text-[#0b2340]">
       <Navbar variant="hero" />
 
-      {/* Top Hero Banner Band matching /berita design (Marhas sky/clouds + 2 side models + rounded featured card) */}
+      {/* Top Hero Banner Band with Signature Sky Clouds, Left/Right Student Models & 4-10 Poster Showcase */}
       <section
-        aria-label="Sorotan Bursa Kerja"
-        className="relative overflow-hidden border-b border-slate-200/80 bg-[#0a3c6b] pt-24 pb-0 sm:pt-28 lg:pt-32"
+        aria-label="Etalase Poster Lowongan Bursa Kerja"
+        className="relative overflow-hidden border-b border-slate-200/80 bg-[#0a3c6b] pt-24 pb-12 sm:pt-28 sm:pb-16 lg:pt-32"
       >
-        {/* Main Marhas Pure Sky & Clouds Background (no building in backdrop) */}
+        {/* Main Marhas Pure Sky & Clouds Background */}
         <img
           src="/images/hero-sky-bg.webp"
           alt="Langit biru SMK Marhas Margahayu"
@@ -554,179 +561,96 @@ export default function BursaKerjaPage() {
           className="pointer-events-none absolute inset-0 z-[5]"
           style={{
             background:
-              "linear-gradient(180deg, rgba(6,34,66,0.38) 0%, rgba(6,34,66,0.08) 38%, rgba(255,255,255,0.45) 82%, rgba(255,255,255,0.96) 100%)",
+              "linear-gradient(180deg, rgba(6,34,66,0.44) 0%, rgba(10,60,107,0.16) 44%, rgba(255,255,255,0.52) 84%, rgba(255,255,255,0.98) 100%)",
           }}
         />
 
-        {/* Side Student Models brought closer toward center */}
+        {/* Left & Right Signature Student Models */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 z-10 hidden xl:left-4 xl:block 2xl:left-16"
+          className="pointer-events-none absolute bottom-0 left-0 z-10 hidden xl:left-2 xl:block 2xl:left-10"
         >
           <img
             src="/images/model-left.webp"
             alt="Siswi SMK Marhas Margahayu"
-            loading="lazy"
             decoding="async"
-            className="h-[460px] w-auto object-contain object-bottom drop-shadow-[0_14px_28px_rgba(6,22,44,0.28)] 2xl:h-[520px]"
+            className="h-[430px] w-auto object-contain object-bottom drop-shadow-[0_14px_28px_rgba(6,22,44,0.24)] 2xl:h-[500px]"
           />
         </div>
-
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 bottom-0 z-10 hidden xl:right-4 xl:block 2xl:right-16"
+          className="pointer-events-none absolute right-0 bottom-0 z-10 hidden xl:right-2 xl:block 2xl:right-10"
         >
           <img
             src="/images/model-right.webp"
             alt="Siswi SMK Marhas Margahayu"
-            loading="lazy"
             decoding="async"
-            className="h-[460px] w-auto object-contain object-bottom drop-shadow-[0_14px_28px_rgba(6,22,44,0.28)] 2xl:h-[520px]"
+            className="h-[430px] w-auto object-contain object-bottom drop-shadow-[0_14px_28px_rgba(6,22,44,0.24)] 2xl:h-[500px]"
           />
         </div>
 
-        {/* Full-Width Centered Featured Hero Card (same max-w-[1280px] as board below) */}
-        <div className="relative z-20 mx-auto max-w-[1280px] px-5 pb-12 sm:px-8 sm:pb-14">
+        {/* Concise 2-3 Line Header + 4-10 Clean Poster Grid */}
+        <div className="relative z-20 mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[960px] 2xl:max-w-[1120px]">
+          <div className="mx-auto max-w-2xl pb-7 text-center">
+            <p className="text-[11px] font-bold tracking-[0.2em] text-white/90 uppercase drop-shadow-[0_1px_6px_rgba(6,22,44,0.45)]">
+              Bursa Kerja Khusus SMK Marhas Margahayu
+            </p>
+            <h1 className="font-display mt-2 text-2xl font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_12px_rgba(6,22,44,0.45)] sm:text-4xl">
+              Info Lowongan &amp; Magang Terbaru
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-white/95 drop-shadow-[0_1px_6px_rgba(6,22,44,0.4)] sm:text-sm">
+              Penyaluran kerja dan magang resmi mitra industri, gratis tanpa biaya pendaftaran.
+            </p>
+          </div>
+
+          {/* 4-10 Poster Grid inside Top Hero */}
           <div
-            onMouseEnter={() => setIsHeroPaused(true)}
-            onMouseLeave={() => setIsHeroPaused(false)}
-            onTouchStart={handleHeroTouchStart}
-            onTouchEnd={handleHeroTouchEnd}
-            className="group relative touch-pan-y overflow-hidden rounded-[22px] bg-neutral-900 shadow-[0_20px_50px_rgba(15,23,42,0.14)] sm:rounded-[26px]"
+            className={`grid grid-cols-2 gap-3.5 sm:gap-5 ${
+              posters.length >= 9
+                ? "md:grid-cols-4 xl:grid-cols-5"
+                : posters.length >= 5
+                  ? "md:grid-cols-3 lg:grid-cols-4"
+                  : "md:grid-cols-4"
+            }`}
           >
-            <div className="relative min-h-[380px] w-full sm:h-[440px] lg:h-[480px]">
-              <img
-                src={activeSpotlight.image}
-                alt={activeSpotlight.title}
-                fetchPriority="high"
-                decoding="async"
-                className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10"
-              />
-
-              {/* Top Search Overlay Bar inside Hero */}
-              <div className="absolute top-4 right-4 left-4 z-10 flex items-center justify-end gap-3 sm:top-6 sm:right-7 sm:left-7">
-                <div className="relative hidden w-64 sm:block md:w-72">
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari posisi, mitra, lokasi..."
-                    aria-label="Cari posisi atau mitra"
-                    className="w-full rounded-xl border border-white/25 bg-white/15 py-2 pr-10 pl-4 text-xs text-white placeholder:text-white/75 backdrop-blur-md transition focus:border-white/50 focus:bg-white/20 focus:outline-none sm:text-sm"
+            {posters.map((poster, idx) => (
+              <button
+                key={poster.id}
+                type="button"
+                onClick={() => setActivePoster(poster)}
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-[0_12px_28px_rgba(6,22,44,0.16)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(6,22,44,0.22)]"
+              >
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-slate-100">
+                  <img
+                    src={poster.imageUrl}
+                    alt={`${poster.title} - ${poster.companyName}`}
+                    loading={idx < 4 ? "eager" : "lazy"}
+                    decoding="async"
+                    className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-white/80"
-                    aria-hidden="true"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
                 </div>
-              </div>
-
-              {/* Bottom Content Overlay */}
-              <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
-                <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                  {/* Bottom Left: Category Badge + Headline + Excerpt + Dots */}
-                  <div className="max-w-xl">
-                    <span className="inline-flex rounded-full bg-white/20 px-3.5 py-1 text-xs font-medium text-white backdrop-blur-md">
-                      {activeSpotlight.badge}
-                    </span>
-
-                    <h1 className="font-display mt-3.5 text-xl font-semibold leading-snug tracking-tight text-white sm:text-2xl lg:text-[1.85rem]">
-                      {activeSpotlight.title}
-                    </h1>
-
-                    <p className="mt-2 line-clamp-2 max-w-lg text-xs leading-relaxed text-white/85 sm:text-sm">
-                      {activeSpotlight.excerpt}
-                    </p>
-
-                    {/* Carousel Dots */}
-                    <div className="mt-4 flex items-center gap-2">
-                      {heroSpotlights.map((item, idx) => (
-                        <button
-                          key={item.title}
-                          type="button"
-                          onClick={() => setHeroIndex(idx)}
-                          aria-label={`Tampilkan sorotan BKK ${idx + 1}`}
-                          className={`h-2 rounded-full transition-all duration-300 ${
-                            idx === heroIndex
-                              ? "w-6 bg-white"
-                              : "w-2 bg-white/45 hover:bg-white/75"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Bottom Right: Metadata & Action Button */}
-                  <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-[11px] font-bold text-white ring-1 ring-white/40 backdrop-blur-md">
-                        BKK
-                      </div>
-                      <span className="text-xs font-medium text-white sm:text-sm">
-                        {activeSpotlight.metaTitle}
+                <div className="flex flex-1 flex-col justify-between px-3.5 py-3">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <span className="truncate text-[#007cc3]">
+                        {poster.companyName}
+                      </span>
+                      <span className="shrink-0">
+                        {POSTER_CATEGORY_LABEL[poster.category] || "Lowongan"}
                       </span>
                     </div>
-                    <p className="text-xs text-white/80">
-                      {activeSpotlight.metaSub}
-                    </p>
-                    {activeSpotlight.jobId ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const found = JOB_VACANCIES.find(
-                            (j) => j.id === activeSpotlight.jobId,
-                          );
-                          if (found) handleOpenJob(found);
-                        }}
-                        className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#0b2340] shadow-sm transition hover:bg-slate-100"
-                      >
-                        Lihat &amp; Lamar
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        >
-                          <path d="M5 12h14" />
-                          <path d="m12 5 7 7-7 7" />
-                        </svg>
-                      </button>
-                    ) : (
-                      <a
-                        href="#lowongan"
-                        className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#0b2340] shadow-sm transition hover:bg-slate-100"
-                      >
-                        Lihat Lowongan
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        >
-                          <path d="M5 12h14" />
-                          <path d="m12 5 7 7-7 7" />
-                        </svg>
-                      </a>
-                    )}
+                    <h2 className="font-display mt-1 line-clamp-2 text-xs font-bold leading-snug text-slate-900 group-hover:text-[#007cc3] sm:text-[13.5px]">
+                      {poster.title}
+                    </h2>
                   </div>
+                  {poster.caption && (
+                    <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+                      {poster.caption}
+                    </p>
+                  )}
                 </div>
-              </div>
-            </div>
+              </button>
+            ))}
           </div>
         </div>
       </section>
@@ -1275,6 +1199,94 @@ export default function BursaKerjaPage() {
           </div>
         </section>
       </main>
+
+      {/* Reusable Embeds for Bursa Kerja & Kunjungan Industri */}
+      <ReusableEmbedShowcase
+        pageKey="bursa-kerja"
+        eyebrow="Dokumentasi Industri & Karier"
+        title="Cuplikan Kunjungan Industri & Kegiatan BKK"
+        subtitle="Lihat langsung aktivitas kolaborasi industri siswa SMK Marhas Margahayu bersama mitra perusahaan."
+      />
+
+      {/* Poster Lightbox Modal */}
+      {activePoster && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activePoster.title}
+          onClick={() => setActivePoster(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b2340]/80 p-4 backdrop-blur-xs sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative grid max-h-[92vh] w-full max-w-4xl grid-cols-1 overflow-y-auto rounded-3xl bg-white shadow-2xl md:grid-cols-12"
+          >
+            <button
+              type="button"
+              onClick={() => setActivePoster(null)}
+              aria-label="Tutup poster lowongan"
+              className="absolute top-4 right-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white transition hover:bg-black/85"
+            >
+              &#10005;
+            </button>
+
+            <div className="flex items-center justify-center bg-slate-950 p-3 md:col-span-7 md:p-5">
+              <img
+                src={activePoster.imageUrl}
+                alt={activePoster.title}
+                className="max-h-[76vh] w-full rounded-2xl object-contain"
+              />
+            </div>
+
+            <div className="flex flex-col justify-between p-6 md:col-span-5">
+              <div>
+                <span className="inline-flex rounded-full bg-sky-50 px-3 py-1 text-[11px] font-bold text-[#007cc3] uppercase">
+                  {POSTER_CATEGORY_LABEL[activePoster.category] || "Lowongan"}
+                </span>
+                <p className="mt-3 text-xs font-bold tracking-wide text-slate-500 uppercase">
+                  {activePoster.companyName}
+                </p>
+                <h3 className="font-display mt-1 text-xl font-extrabold leading-snug text-[#0b2340]">
+                  {activePoster.title}
+                </h3>
+                {activePoster.caption && (
+                  <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                    {activePoster.caption}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-6 flex flex-col gap-2.5 border-t border-slate-100 pt-5">
+                {activePoster.linkUrl && activePoster.linkUrl.startsWith("http") ? (
+                  <a
+                    href={activePoster.linkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#007cc3] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#00649e]"
+                  >
+                    Buka Tautan Pendaftaran &#8599;
+                  </a>
+                ) : (
+                  <a
+                    href="#lowongan"
+                    onClick={() => setActivePoster(null)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0b2340] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#13355c]"
+                  >
+                    Lamar Lewat Daftar Lowongan BKK &darr;
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActivePoster(null)}
+                  className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Tutup Pratinjau
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Job Detail & Quick Registration Modal */}
       {activeJob && (

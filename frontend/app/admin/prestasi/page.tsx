@@ -78,7 +78,7 @@ export default function AdminAchievementsPage() {
   const [programId, setProgramId] = useState("");
   const [category, setCategory] = useState("Teknologi & PPLG");
   const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("/images/pplg-hero-bg.webp");
+  const [imageUrl, setImageUrl] = useState("/images/samples/prestasi-lks-ai-nasional-2026.webp");
   const [certificateUrl, setCertificateUrl] = useState("");
   const [isFeatured, setIsFeatured] = useState(true);
 
@@ -120,7 +120,7 @@ export default function AdminAchievementsPage() {
     setProgramId(programs[0]?.id || "");
     setCategory("Teknologi & PPLG");
     setDescription("");
-    setImageUrl("/images/pplg-hero-bg.webp");
+    setImageUrl("/images/samples/prestasi-lks-ai-nasional-2026.webp");
     setCertificateUrl("");
     setIsFeatured(true);
     setModalOpen(true);

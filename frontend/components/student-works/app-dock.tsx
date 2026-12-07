@@ -137,7 +137,7 @@ const STUDENT_DOCK_APPS = [
     label: "E-Kantin QRIS",
     stack: "React Native · Express",
     desc: "Aplikasi pemesanan menu kantin sekolah tanpa antre dengan integrasi saldo siswa dan cetak struk instan.",
-    image: "/images/pplg-hero-bg.webp",
+    image: "/images/fasilitas-coding.webp",
     icon: <QrCode className="h-5 w-5" />,
   },
   {

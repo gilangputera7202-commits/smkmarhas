@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import EditorialBackButton from "@/components/EditorialBackButton";
 import Navbar from "@/components/Navbar";
+import RichContentRenderer from "@/components/RichContentRenderer";
 import ShareBar from "@/components/ShareBar";
 import { resolveMediaUrl } from "@/lib/api";
 import {
@@ -188,8 +189,8 @@ async function AchievementDetailContent({
               </div>
             </div>
 
-            <div className="mt-7 whitespace-pre-line text-[15px] leading-[1.82] text-slate-700 sm:text-base">
-              {item.description}
+            <div className="mt-7">
+              <RichContentRenderer content={item.description} />
             </div>
 
             {item.certificateUrl && (

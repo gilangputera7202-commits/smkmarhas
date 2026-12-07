@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, ExternalLink, Eye, Pencil, Trash2 } from "lucide-react";
+import { Award, ExternalLink, Eye, Film, Link2, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import AdminModal from "@/components/admin/AdminModal";
@@ -12,9 +12,18 @@ import {
 import AdminSelect from "@/components/admin/AdminSelect";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import RichContentEditor from "@/components/admin/RichContentEditor";
+import VideoUploadField from "@/components/admin/VideoUploadField";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolveMediaUrl } from "@/lib/api";
 import { useAdmin } from "@/lib/admin-context";
+
+interface ReusableEmbedOption {
+  id: string;
+  title: string;
+  platform: "INSTAGRAM" | "YOUTUBE" | "TIKTOK" | "VIDEO_UPLOAD";
+  sourceUrl: string;
+  isActive: boolean;
+}
 
 interface NewsRecord {
   id: string;
@@ -29,6 +38,10 @@ interface NewsRecord {
   readTime: string;
   isFeatured: boolean;
   viewsCount: number;
+  videoUrl?: string | null;
+  embedUrl?: string | null;
+  embedId?: string | null;
+  mediaEmbed?: ReusableEmbedOption | null;
   status: "PUBLISHED" | "DRAFT" | "ARCHIVED";
   publishedAt: string;
 }
@@ -46,6 +59,7 @@ export default function AdminNewsPage() {
   const { isDark, card, input, label } = useMinimalAdminTheme();
 
   const [items, setItems] = useState<NewsRecord[]>([]);
+  const [embedLibrary, setEmbedLibrary] = useState<ReusableEmbedOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("ALL");
@@ -62,6 +76,10 @@ export default function AdminNewsPage() {
   const [authorName, setAuthorName] = useState("");
   const [authorRole, setAuthorRole] = useState("Redaksi Sekolah");
   const [readTime, setReadTime] = useState("4 mnt baca");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [embedUrl, setEmbedUrl] = useState("");
+  const [embedId, setEmbedId] = useState("");
+  const [saveEmbedToLibrary, setSaveEmbedToLibrary] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
   const [status, setStatus] = useState<"PUBLISHED" | "DRAFT" | "ARCHIVED">(
     "PUBLISHED",
@@ -70,8 +88,12 @@ export default function AdminNewsPage() {
   const loadNews = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await adminRequest<NewsRecord[]>("/admin/news");
+      const [data, embeds] = await Promise.all([
+        adminRequest<NewsRecord[]>("/admin/news"),
+        adminRequest<ReusableEmbedOption[]>("/admin/embeds").catch(() => []),
+      ]);
       setItems(data);
+      setEmbedLibrary(embeds);
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : "Gagal memuat berita.",
@@ -99,6 +121,10 @@ export default function AdminNewsPage() {
     setAuthorName(user?.fullName || "Humas SMK Marhas");
     setAuthorRole("Redaksi Utama");
     setReadTime("4 mnt baca");
+    setVideoUrl("");
+    setEmbedUrl("");
+    setEmbedId("");
+    setSaveEmbedToLibrary(false);
     setIsFeatured(true);
     setStatus("PUBLISHED");
     setModalOpen(true);
@@ -114,6 +140,10 @@ export default function AdminNewsPage() {
     setAuthorName(item.authorName);
     setAuthorRole(item.authorRole);
     setReadTime(item.readTime);
+    setVideoUrl(item.videoUrl || "");
+    setEmbedUrl(item.embedUrl || "");
+    setEmbedId(item.embedId || "");
+    setSaveEmbedToLibrary(false);
     setIsFeatured(item.isFeatured);
     setStatus(item.status);
     setModalOpen(true);
@@ -134,6 +164,27 @@ export default function AdminNewsPage() {
     }
     setSaving(true);
     try {
+      let resolvedEmbedId = embedId.trim();
+      let resolvedEmbedUrl = embedUrl.trim();
+
+      if (!resolvedEmbedId && resolvedEmbedUrl && saveEmbedToLibrary) {
+        const createdEmbed = await adminRequest<{ id: string }>(
+          "/admin/embeds",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              title: title.trim() || "Embed Berita Sekolah",
+              sourceUrl: resolvedEmbedUrl,
+              caption: excerpt.trim() || undefined,
+              targetPages: ["berita", "galeri"],
+              isActive: true,
+            }),
+          },
+        );
+        resolvedEmbedId = createdEmbed.id;
+        resolvedEmbedUrl = "";
+      }
+
       const payload = {
         title,
         category,
@@ -143,6 +194,9 @@ export default function AdminNewsPage() {
         authorName,
         authorRole,
         readTime,
+        videoUrl: videoUrl.trim(),
+        embedUrl: resolvedEmbedUrl,
+        embedId: resolvedEmbedId,
         isFeatured,
         status,
       };
@@ -162,10 +216,7 @@ export default function AdminNewsPage() {
       setModalOpen(false);
       await loadNews();
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Gagal menyimpan berita.",
-        "error",
-      );
+      showErrorToast(err, "Gagal menyimpan berita.");
     } finally {
       setSaving(false);
     }
@@ -258,6 +309,20 @@ export default function AdminNewsPage() {
                     <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#d4f866] px-2 py-0.5 text-[10px] font-bold text-[#131418]">
                       <Award className="h-2.5 w-2.5" />
                       Utama
+                    </span>
+                  )}
+                  {(item.videoUrl || item.embedUrl || item.embedId) && (
+                    <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-slate-950/80 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                      {item.videoUrl ? (
+                        <Film className="h-2.5 w-2.5 text-emerald-400" />
+                      ) : (
+                        <Link2 className="h-2.5 w-2.5 text-sky-400" />
+                      )}
+                      {item.videoUrl && (item.embedUrl || item.embedId)
+                        ? "Video + Embed"
+                        : item.videoUrl
+                          ? "Video"
+                          : "Embed"}
                     </span>
                   )}
                 </div>
@@ -418,12 +483,83 @@ export default function AdminNewsPage() {
           </div>
 
           <RichContentEditor
-            label="Isi Artikel"
+            label="Isi Artikel / Deskripsi Lengkap (Wajib)"
             value={content}
             onChange={setContent}
             rows={8}
             required
           />
+
+          <div
+            className={`space-y-3.5 rounded-2xl border p-4 ${
+              isDark
+                ? "border-white/10 bg-white/[0.02]"
+                : "border-slate-200 bg-slate-50/60"
+            }`}
+          >
+            <div>
+              <p className="text-xs font-bold">
+                Video &amp; Embed Media Sosial (Opsional &amp; Reusable)
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-400">
+                Pilih embed yang sudah pernah disimpan di Pustaka Embed agar bisa dipakai ulang lintas halaman, atau unggah video MP4/WebM langsung.
+              </p>
+            </div>
+
+            <div>
+              <label className={label}>
+                Pilih dari Pustaka Embed (Re-use)
+              </label>
+              <AdminSelect
+                value={embedId}
+                onChange={setEmbedId}
+                searchable
+                ariaLabel="Pilih Embed Reusable"
+                options={[
+                  { value: "", label: "Tidak menggunakan embed dari pustaka" },
+                  ...embedLibrary.map((emb) => ({
+                    value: emb.id,
+                    label: `[${emb.platform}] ${emb.title}`,
+                  })),
+                ]}
+              />
+            </div>
+
+            {!embedId && (
+              <div className="space-y-2">
+                <label className={label}>
+                  Atau Tempel URL Instagram / YouTube / TikTok / Kode Blockquote Instagram
+                </label>
+                <textarea
+                  rows={2}
+                  value={embedUrl}
+                  onChange={(e) => setEmbedUrl(e.target.value)}
+                  placeholder="https://www.instagram.com/reel/... atau tempel seluruh <blockquote> Instagram di sini"
+                  className={input}
+                />
+                {embedUrl.trim().length > 0 && (
+                  <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium">
+                    <input
+                      type="checkbox"
+                      checked={saveEmbedToLibrary}
+                      onChange={(e) => setSaveEmbedToLibrary(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded accent-[#0e1726]"
+                    />
+                    <span>
+                      Simpan juga ke Pustaka Embed agar dapat dipakai ulang (re-use) di halaman lain
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
+
+            <VideoUploadField
+              label="Video Unggahan Artikel (MP4 / WebM)"
+              value={videoUrl}
+              onChange={setVideoUrl}
+              folder="news-videos"
+            />
+          </div>
 
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
             <input

@@ -3,6 +3,7 @@ import Link from "next/link";
 import Navbar, { ArrowUpRightIcon } from "@/components/Navbar";
 import ProgramDynamicSection from "@/components/ProgramDynamicSection";
 import { ProgramIndustryMarquee } from "@/components/ProgramIndustryMarquee";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 
 export const metadata: Metadata = {
   title: "Program Keahlian PPLG",
@@ -77,7 +78,7 @@ export default function PplgPage() {
       <section className="relative h-screen min-h-[660px] w-full overflow-hidden bg-[#111827] text-white select-none">
         {/* Real PPLG Lab Background Photo */}
         <img
-          src="/images/pplg-hero-bg.webp"
+          src="/images/fasilitas-coding.webp"
           alt="Laboratorium komputer PPLG SMK Marhas Margahayu"
           fetchPriority="high"
           decoding="async"
@@ -142,6 +143,13 @@ export default function PplgPage() {
 
       <ProgramDynamicSection slug="pplg" fallback={PPLG_FALLBACK} />
       <ProgramIndustryMarquee slug="pplg" />
+      <ReusableEmbedShowcase
+        pageKey="jurusan-pplg"
+        eyebrow="Reels Jurusan PPLG"
+        title="Aktivitas Kelas Industri, Karya AI & Sertifikasi PPLG"
+        subtitle="Dokumentasi kegiatan praktik, sertifikasi Axioo Class Program, kunjungan industri, dan inovasi siswa PPLG."
+        maxItems={6}
+      />
     </div>
   );
 }

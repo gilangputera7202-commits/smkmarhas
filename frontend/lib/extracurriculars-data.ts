@@ -15,14 +15,41 @@ export interface ExtracurricularRecord {
 
 export const EKSKUL_FALLBACK_RECORDS: ExtracurricularRecord[] = [
   {
-    slug: "pramuka-smk-marhas",
-    title: "Pramuka SMK Marhas",
-    category: "Kepanduan & Karakter",
-    schedule: "Setiap Jumat",
-    coachName: "Ahmad Fauzi, S.Pd., M.Pd.",
-    achievementsNote: "Kontingen Aktif Kwarran Margahayu & Perkemahan Penegak",
+    slug: "osis-smk-marhas",
+    title: "OSIS SMK Marhas",
+    category: "Organisasi & Kepemimpinan",
+    schedule: "Setiap Rabu & Jumat · 15.00 - 17.00 WIB",
+    coachName: "Wakil Kepala Sekolah Bidang Kesiswaan",
+    achievementsNote:
+      "Penyelenggara Utama PORAK, LDKS, MPLS, dan Hari Guru Nasional",
     description:
-      "Membangun jiwa kepemimpinan, kedisiplinan, kerja sama tim, dan kemandirian siswa di alam terbuka.",
+      "Organisasi Siswa Intra Sekolah yang melatih kepemimpinan, manajemen program kerja, komunikasi publik, serta menjadi motor penggerak seluruh agenda kesiswaan SMK Marhas Margahayu.",
+    imageUrl: "/images/ekskul/osis.webp",
+    objectives: [
+      "Melatih jiwa kepemimpinan, musyawarah, dan tata kelola organisasi pelajar",
+      "Menjembatani aspirasi siswa dengan manajemen sekolah secara konstruktif",
+      "Mengelola agenda tahunan besar sekolah seperti MPLS, PORAK, dan peringatan hari besar",
+    ],
+    activities: [
+      "Rapat koordinasi bidang, perencanaan anggaran kegiatan, dan evaluasi program",
+      "Kepanitiaan PORAK, LASTRAMA, JUNISIMA, LDKS, serta upacara resmi sekolah",
+      "Aksi bakti sosial, penggalangan solidaritas, dan kolaborasi antar ekstrakurikuler",
+    ],
+    gallery_images: [
+      "/images/ekskul/osis.webp",
+      "/images/samples/berita-porak-2025-p5.webp",
+    ],
+  },
+  {
+    slug: "pramuka",
+    title: "Pramuka",
+    category: "Kepanduan & Karakter",
+    schedule: "Setiap Jumat · 14.30 - 17.00 WIB",
+    coachName: "Pembina Pramuka Penegak SMK Marhas",
+    achievementsNote:
+      "Kontingen Aktif Kwarran Margahayu & Perkemahan Penegak Bantara",
+    description:
+      "Gerakan kepanduan Penegak yang membentuk kemandirian, kedisiplinan, kecakapan bertahan hidup di alam terbuka, pionering, dan jiwa sosial peserta didik.",
     imageUrl: "/images/ekskul/pramuka.webp",
     objectives: [
       "Menumbuhkan jiwa kepemimpinan, tanggung jawab, dan disiplin tinggi",
@@ -30,21 +57,25 @@ export const EKSKUL_FALLBACK_RECORDS: ExtracurricularRecord[] = [
       "Memperkuat solidaritas tim melalui perkemahan dan pelantikan Penegak Bantara",
     ],
     activities: [
-      "Latihan rutin pionering, semaphore, sandi, dan survival dasar",
+      "Latihan rutin pionering, semaphore, sandi, dan keterampilan lapangan",
       "Perkemahan Pelantikan Penegak Bantara & Laksana tahunan",
       "Aksi bakti sosial, penghijauan, dan tim tanggap kegiatan sekolah",
     ],
-    gallery_images: ["/images/ekskul/pramuka.webp"],
+    gallery_images: [
+      "/images/ekskul/pramuka.webp",
+      "/images/samples/galeri-hari-pramuka-65.webp",
+    ],
   },
   {
-    slug: "paskibra-satria-marhas",
-    title: "Paskibra Satria Marhas",
+    slug: "paskibra",
+    title: "Paskibra",
     category: "Baris-Berbaris",
-    schedule: "Setiap Senin & Kamis",
-    coachName: "Tim Pembina Kesiswaan",
-    achievementsNote: "Juara Umum 1 LKBB Pelajar Bandung Raya 2026",
+    schedule: "Setiap Senin & Kamis · 15.00 - 17.00 WIB",
+    coachName: "Pembina Paskibra SMK Marhas",
+    achievementsNote:
+      "Pasukan Pengibar Bendera Resmi & Delegasi LKBB Bandung Raya",
     description:
-      "Pembinaan baris-berbaris, formasi pengibaran bendera, dan kesiapan kompetisi PBB antar sekolah.",
+      "Pembinaan baris-berbaris, variasi formasi upacara bendera, penguatan fisik dan mental disiplin, serta persiapan kompetisi LKBB antar pelajar.",
     imageUrl: "/images/ekskul/paskibra.webp",
     objectives: [
       "Membentuk postur disiplin, konsentrasi, dan kekompakan pasukan",
@@ -59,144 +90,177 @@ export const EKSKUL_FALLBACK_RECORDS: ExtracurricularRecord[] = [
     gallery_images: ["/images/ekskul/paskibra.webp"],
   },
   {
-    slug: "marhas-coding-game-dev-club",
-    title: "Marhas Coding & Game Dev Club",
-    category: "Teknologi & Sains",
-    schedule: "Setiap Selasa & Kamis",
-    coachName: "Rizki Ramadhan, S.Kom.",
-    achievementsNote: "Juara 1 LKS Web Technologies Provinsi Jawa Barat 2026",
+    slug: "english-club",
+    title: "English Club",
+    category: "Bahasa & Literasi",
+    schedule: "Setiap Selasa · 15.00 - 17.00 WIB",
+    coachName: "Tim Guru Bahasa Inggris SMK Marhas",
+    achievementsNote:
+      "Pembinaan Speaking, Debate, Speech & Persiapan Wawancara Kerja Global",
     description:
-      "Wadah siswa mengasah pemrograman web, UI/UX, pengembangan gim, serta persiapan Lomba Kompetensi Siswa (LKS).",
-    imageUrl: "/images/fasilitas-coding.webp",
+      "Komunitas praktik bahasa Inggris aktif melalui conversation club, speech, storytelling, debat pelajar, dan simulasi wawancara kerja berbahasa Inggris.",
+    imageUrl: "/images/ekskul/english-club.webp",
     objectives: [
-      "Melatih logika pemecahan masalah dan arsitektur perangkat lunak modern",
-      "Membangun portofolio aplikasi nyata sejak kelas X",
-      "Mempersiapkan delegasi LKS Web Technologies & Hackathon pelajar",
+      "Meningkatkan kepercayaan diri berbicara bahasa Inggris di lingkungan sekolah",
+      "Membiasakan kemampuan presentasi, debat, dan penulisan CV berbahasa Inggris",
+      "Menyiapkan delegasi lomba speech, storytelling, dan debate tingkat kabupaten/provinsi",
     ],
     activities: [
-      "Sesi live coding React, Next.js, TypeScript & REST API",
-      "Bedah desain UI/UX di Figma dan code review tim",
-      "Mini hackathon bulanan & pameran karya di Innovation Expo",
+      "Sesi conversation mingguan, vocabulary games, dan public speaking",
+      "Latihan debat bahasa Inggris dan presentasi topik teknologi/industri",
+      "Simulasi job interview berbahasa Inggris untuk siswa kelas XI dan XII",
+    ],
+    gallery_images: ["/images/ekskul/english-club.webp"],
+  },
+  {
+    slug: "digital-community-marhas-dicomma",
+    title: "Digital Community Marhas (DICOMMA)",
+    category: "Teknologi & Media Digital",
+    schedule: "Setiap Selasa & Kamis · 15.00 - 17.00 WIB",
+    coachName: "Tim Pembina Kreatif & PPLG SMK Marhas",
+    achievementsNote:
+      "Tim Kreatif Dokumentasi, Desain, Fotografi, Videografi & Konten @marhasupdate",
+    description:
+      "Komunitas digital kreatif SMK Marhas yang mewadahi bakat fotografi, videografi, editing konten, desain grafis, penyiaran acara, dan eksplorasi media digital modern.",
+    imageUrl: "/images/ekskul/dicomma.webp",
+    objectives: [
+      "Mengasah teknik fotografi, videografi, penyuntingan video, dan desain grafis",
+      "Membangun portofolio media digital, penyiaran acara, dan konten kreatif sekolah",
+      "Mendokumentasikan seluruh kegiatan, lomba, dan prestasi SMK Marhas secara profesional",
+    ],
+    activities: [
+      "Workshop komposisi kamera, lighting, color grading, dan desain visual",
+      "Peliputan langsung PORAK, Hari Guru, LKS, dan kegiatan sekolah lainnya",
+      "Produksi konten visual kreatif dan pengelolaan publikasi digital sekolah",
     ],
     gallery_images: [
-      "/images/fasilitas-coding.webp",
-      "/images/pplg-hero-bg.webp",
-      "/images/bg-pplg.webp",
+      "/images/ekskul/dicomma.webp",
+      "/images/samples/berita-porak-esport-2025.webp",
     ],
   },
   {
-    slug: "otomotif-safety-riding",
-    title: "Otomotif & Safety Riding",
-    category: "Teknik & Otomotif",
-    schedule: "Setiap Rabu",
-    coachName: "Hendra Wijaya, S.T.",
-    achievementsNote: "Juara 1 Skill Contest Otomotif Kab. Bandung",
-    description:
-      "Pelatihan modifikasi ringan, penyetelan mesin kendaraan, dan edukasi berkendara aman bersama mitra otomotif.",
-    imageUrl: "/images/tmo-hero-bg.webp",
-    objectives: [
-      "Memperdalam keterampilan diagnostik kelistrikan & injeksi kendaraan",
-      "Menanamkan budaya berkendara aman (safety riding) di kalangan pelajar",
-      "Menyiapkan peserta kontes mekanik & skill contest otomotif",
-    ],
-    activities: [
-      "Praktik tune-up & troubleshooting sensor EFI/PGM-FI",
-      "Pelatihan edukasi safety riding & pemeriksaan kelaikan unit",
-      "Bakti sosial servis ringan kendaraan bagi warga sekitar",
-    ],
-    gallery_images: [
-      "/images/tmo-hero-bg.webp",
-      "/images/fasilitas-bubut.webp",
-      "/images/bg-mesin.webp",
-    ],
-  },
-  {
-    slug: "futsal-olahraga-prestasi",
-    title: "Futsal & Olahraga Prestasi",
+    slug: "basket",
+    title: "Basket",
     category: "Olahraga",
-    schedule: "Setiap Selasa & Sabtu",
-    coachName: "Pembina Olahraga Marhas",
-    achievementsNote: "Juara 3 Futsal Pelajar SMK Jawa Barat",
+    schedule: "Setiap Senin & Rabu · 15.30 - 17.30 WIB",
+    coachName: "Pelatih Basket SMK Marhas",
+    achievementsNote:
+      "Juara 3 Dynamix Basketball Invitational Vol. 3 Tingkat Kabupaten Bandung",
     description:
-      "Latihan fisik, strategi permainan tim, serta persiapan turnamen pelajar se-Bandung Raya dan Jawa Barat.",
+      "Pembinaan teknik fundamental bola basket, pola serangan dan pertahanan tim, penguatan stamina, serta kompetisi kejuaraan pelajar tingkat Kabupaten Bandung hingga Jawa Barat.",
+    imageUrl: "/images/ekskul/basket.webp",
+    objectives: [
+      "Menguasai fundamental dribbling, passing, shooting, dan pertahanan man-to-man",
+      "Membangun kekompakan tim, stamina prima, dan mental tanding yang sportif",
+      "Meraih podium pada kejuaraan bola basket pelajar tingkat Kabupaten Bandung dan Jawa Barat",
+    ],
+    activities: [
+      "Latihan fundamental rutin, fisik, dan pola set-play serangan/pertahanan",
+      "Latih tanding (sparring) bersama sekolah se-Bandung Raya",
+      "Partisipasi turnamen resmi seperti Dynamix Basketball Invitational",
+    ],
+    gallery_images: [
+      "/images/ekskul/basket.webp",
+      "/images/samples/prestasi-basket-dynamix-vol3.webp",
+      "/images/samples/berita-basket-dynamix-team.webp",
+    ],
+  },
+  {
+    slug: "futsal",
+    title: "Futsal",
+    category: "Olahraga",
+    schedule: "Setiap Selasa & Sabtu · 15.30 - 17.30 WIB",
+    coachName: "Pelatih Futsal SMK Marhas",
+    achievementsNote:
+      "Skuad Aktif Turnamen Futsal Pelajar Putra & Putri Bandung Raya",
+    description:
+      "Latihan fisik terukur, penguasaan bola cepat, rotasi strategi permainan tim, serta uji tanding rutin antar sekolah untuk melahirkan atlet futsal pelajar yang sportif.",
     imageUrl: "/images/ekskul/futsal.webp",
     objectives: [
       "Meningkatkan stamina, kelincahan, dan penguasaan teknik dasar futsal",
       "Menanamkan nilai sportivitas dan komunikasi efektif di lapangan",
-      "Mewakili SMK Marhas pada turnamen futsal pelajar Jawa Barat",
+      "Mewakili SMK Marhas pada turnamen futsal pelajar putra dan putri Bandung Raya",
     ],
     activities: [
       "Latihan fisik, passing drill, set-piece, dan strategi rotasi",
       "Pertandingan uji coba rutin (sparring) antar sekolah Bandung Raya",
-      "Keikutsertaan kompetisi resmi pelajar tingkat provinsi",
+      "Kompetisi resmi antar pelajar serta dukungan penuh pada PORAK tahunan",
     ],
-    gallery_images: ["/images/ekskul/futsal.webp"],
+    gallery_images: [
+      "/images/ekskul/futsal.webp",
+      "/images/samples/berita-porak-2025-p5.webp",
+    ],
   },
   {
-    slug: "rohis-seni-hadroh",
-    title: "Rohis & Seni Hadroh",
-    category: "Keagamaan & Seni",
-    schedule: "Setiap Jumat",
-    coachName: "Pembina Kerohanian Islam",
-    achievementsNote: "Penggerak Program Karakter Religius & PHBI Sekolah",
+    slug: "bola-voli",
+    title: "Bola Voli",
+    category: "Olahraga",
+    schedule: "Setiap Rabu & Jumat · 15.30 - 17.30 WIB",
+    coachName: "Pembina Olahraga Bola Voli",
+    achievementsNote: "Tim Bola Voli Putra & Putri SMK Marhas Margahayu",
     description:
-      "Penguatan karakter religius siswa melalui kajian rutin, tadarus pagi, dan seni musik Islami.",
-    imageUrl: "/images/ekskul/rohis.webp",
+      "Wadah latihan passing, smash, blocking, kekompakan komunikasi lapangan, serta pembinaan fisik bagi siswa dan siswi penggemar olahraga bola voli.",
+    imageUrl: "/images/ekskul/voli.webp",
     objectives: [
-      "Memperkokoh keimanan, ketakwaan, dan pembiasaan ibadah siswa",
-      "Melatih keterampilan public speaking dakwah dan tata kelola kegiatan keagamaan",
-      "Mengembangkan harmonisasi vokal dan tabuhan seni Hadroh",
+      "Melatih ketepatan passing bawah, passing atas, servis, blocking, dan smash",
+      "Membangun koordinasi tim serta daya tahan fisik di lapangan",
+      "Menyiapkan regu putra dan putri untuk turnamen pelajar Kabupaten Bandung",
     ],
     activities: [
-      "Kajian keislaman remaja, tahsin Al-Qur'an, dan tadarus rutin",
-      "Latihan seni musik Hadroh & marawis untuk agenda sekolah",
-      "Kepanitiaan Peringatan Hari Besar Islam (PHBI) & Pesantren Kilat",
+      "Latihan teknik dasar dan koordinasi posisi setter, spiker, dan libero",
+      "Internal game mingguan dan uji tanding antar sekolah sekitar Margahayu",
+      "Keikutsertaan kejuaraan voli antar SMK dan kompetisi PORAK sekolah",
     ],
-    gallery_images: ["/images/ekskul/rohis.webp"],
+    gallery_images: ["/images/ekskul/voli.webp"],
   },
   {
-    slug: "pmr-wira-marhas",
-    title: "PMR Wira SMK Marhas",
-    category: "Kemanusiaan & Kesehatan",
-    schedule: "Setiap Rabu · 15.00 - 17.00 WIB",
-    coachName: "Tim Pembina UKS & PMR",
-    achievementsNote: "Tim Siaga Medis Utama Kegiatan Sekolah & PMI",
+    slug: "badminton",
+    title: "Badminton",
+    category: "Olahraga",
+    schedule: "Setiap Kamis · 15.30 - 17.30 WIB",
+    coachName: "Pembina Olahraga Bulu Tangkis",
+    achievementsNote:
+      "Pembinaan Tunggal & Ganda Pelajar Kecamatan Margahayu & Kab. Bandung",
     description:
-      "Palang Merah Remaja tingkat Wira yang membekali siswa kecakapan pertolongan pertama dan kepedulian sosial.",
-    imageUrl: "/images/ekskul/pmr.webp",
+      "Latihan footwork, kelincahan refleks, akurasi servis dan smash, serta tanding sparing rutin untuk mengasah prestasi siswa di cabang bulu tangkis.",
+    imageUrl: "/images/ekskul/badminton.webp",
     objectives: [
-      "Melatih kecepatan dan ketepatan tindakan Pertolongan Pertama (P3K)",
-      "Mendorong gaya hidup bersih dan sehat di lingkungan kampus",
-      "Menumbuhkan rasa empati dan kesiapsiagaan relawan muda",
+      "Melatih kelincahan langkah kaki (footwork), kontrol pukulan, dan daya tahan",
+      "Mengasah strategi permainan kategori tunggal maupun ganda",
+      "Mewakili sekolah dalam kejuaraan bulu tangkis pelajar tingkat daerah",
     ],
     activities: [
-      "Simulasi penanganan cedera ringan, tandu darurat, dan perawatan UKS",
-      "Bertugas sebagai tim medis pada upacara, lomba, dan expo sekolah",
-      "Edukasi kesehatan remaja dan aksi donor darah bersama PMI",
+      "Drilling pukulan lob, dropshot, netting, dan smash terarah",
+      "Latih tanding internal berjenjang dan sparing antar komunitas pelajar",
+      "Persiapan kontingen bulu tangkis untuk kejuaraan O2SN dan turnamen daerah",
     ],
-    gallery_images: ["/images/ekskul/pmr.webp"],
+    gallery_images: ["/images/ekskul/badminton.webp"],
   },
   {
-    slug: "jurnalistik-desain-kreatif",
-    title: "Marhas Media & Jurnalistik",
-    category: "Kreatif & Media",
-    schedule: "Setiap Kamis · 15.00 - 17.00 WIB",
-    coachName: "Nadia Putri, M.Kom.",
-    achievementsNote: "Tim Dokumentasi Resmi Marhas Innovation Expo & SPMB",
+    slug: "pencak-silat",
+    title: "Pencak Silat",
+    category: "Bela Diri",
+    schedule: "Setiap Selasa & Jumat · 15.30 - 17.30 WIB",
+    coachName: "Pelatih Pencak Silat SMK Marhas",
+    achievementsNote:
+      "Borong 7 Medali (2 Emas, 3 Perak, 2 Perunggu) YoSilat National Championship 2026",
     description:
-      "Klub dokumentasi fotografi, videografi, desain grafis, dan penulisan berita kreatif kegiatan siswa SMK Marhas.",
-    imageUrl: "/images/ekskul/jurnalistik.webp",
+      "Pelestarian seni bela diri tradisional Indonesia sekaligus pembinaan atlet prestasi kategori tanding dan seni tunggal-ganda-regu hingga kejuaraan tingkat nasional.",
+    imageUrl: "/images/ekskul/silat.webp",
     objectives: [
-      "Mengasah teknik fotografi, videografi, dan penyuntingan konten digital",
-      "Melatih etika jurnalistik dan penulisan artikel yang informatif",
-      "Mendokumentasikan seluruh momen penting sekolah secara profesional",
+      "Membentuk ketahanan fisik, keberanian, sportivitas, dan pengendalian diri",
+      "Menguasai jurus baku seni pencak silat serta teknik kategori tanding",
+      "Mencetak pesilat berprestasi pada kejuaraan provinsi dan nasional",
     ],
     activities: [
-      "Workshop komposisi kamera, color grading, dan desain poster",
-      "Peliputan langsung acara sekolah, lomba LKS, dan Campus Hiring BKK",
-      "Produksi konten visual edukatif untuk media sosial sekolah",
+      "Latihan kuda-kuda, tendangan, bantingan aman, dan rangkaian jurus seni",
+      "Pemusatan latihan fisik dan simulasi tanding bersama pelatih bersertifikat",
+      "Keikutsertaan kejuaraan resmi termasuk YoSilat National Championship",
     ],
-    gallery_images: ["/images/ekskul/jurnalistik.webp"],
+    gallery_images: [
+      "/images/ekskul/silat.webp",
+      "/images/samples/prestasi-yosilat-7-medali-2026.webp",
+    ],
   },
 ];
 
@@ -204,7 +268,10 @@ export const FALLBACK_IMAGE_BY_SLUG: Record<string, string> = Object.fromEntries
   EKSKUL_FALLBACK_RECORDS.map((item) => [item.slug, item.imageUrl]),
 );
 
-export function resolveEkskulImage(slug?: string | null, imageUrl?: string | null): string {
+export function resolveEkskulImage(
+  slug?: string | null,
+  imageUrl?: string | null,
+): string {
   const fallbackImg = slug ? FALLBACK_IMAGE_BY_SLUG[slug] : undefined;
   const isGeneric =
     !imageUrl ||

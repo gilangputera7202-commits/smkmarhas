@@ -41,7 +41,7 @@ const STUDENT_WEBSITES = [
       "Desain landing page & web app responsif untuk pemesanan menu kantin sekolah sebelum jam istirahat berbunyi.",
     primaryCta: "Buka Menu Digital",
     secondaryCta: "Panel Mitra Kantin",
-    image: "/images/pplg-hero-bg.webp",
+    image: "/images/fasilitas-coding.webp",
     metrics: [
       { label: "Mitra Stan", value: "14 Stan" },
       { label: "Transaksi Cepat", value: "< 5 dtk" },

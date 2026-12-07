@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import EditorialBackButton from "@/components/EditorialBackButton";
 import JsonLd from "@/components/JsonLd";
+import MediaEmbedPlayer, {
+  type PublicMediaEmbedItem,
+} from "@/components/MediaEmbedPlayer";
 import Navbar from "@/components/Navbar";
 import RichContentRenderer from "@/components/RichContentRenderer";
 import ShareBar from "@/components/ShareBar";
@@ -28,6 +31,9 @@ interface NewsDetail {
   authorRole: string;
   readTime: string;
   viewsCount: number;
+  videoUrl?: string | null;
+  embedUrl?: string | null;
+  mediaEmbed?: PublicMediaEmbedItem | null;
   publishedAt: string;
   updatedAt: string;
 }
@@ -191,6 +197,41 @@ async function NewsDetailContent({
             <div className="mt-7">
               <RichContentRenderer content={article.content} />
             </div>
+
+            {(article.videoUrl || article.mediaEmbed?.sourceUrl || article.embedUrl) && (
+              <section
+                aria-label="Video dan Media Pendukung"
+                className="mt-9 space-y-5 border-t border-slate-200 pt-7"
+              >
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.18em] text-slate-500 uppercase">
+                    Dokumentasi Video &amp; Embed
+                  </p>
+                  <h2 className="font-display mt-1 text-lg font-bold text-slate-900">
+                    {article.mediaEmbed?.title || "Cuplikan Video & Media Sosial"}
+                  </h2>
+                </div>
+
+                {article.videoUrl && (
+                  <MediaEmbedPlayer
+                    sourceUrl={article.videoUrl}
+                    title={`Video - ${article.title}`}
+                  />
+                )}
+
+                {(article.mediaEmbed?.sourceUrl || article.embedUrl) && (
+                  <div className="mx-auto max-w-[480px]">
+                    <MediaEmbedPlayer
+                      sourceUrl={
+                        article.mediaEmbed?.sourceUrl || article.embedUrl || ""
+                      }
+                      title={article.mediaEmbed?.title || article.title}
+                      caption={article.mediaEmbed?.caption}
+                    />
+                  </div>
+                )}
+              </section>
+            )}
 
             <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
               <EditorialBackButton

@@ -46,10 +46,10 @@ frontend/
 |   |-- robots.ts                # Kebijakan crawler SEO & disallow /admin/
 |   `-- admin/                   # Ruang kerja terlindungi JWT (12 halaman termasuk /admin/panduan)
 |-- components/
-|   |-- admin/                   # AdminShell, AdminModal, AdminPrimitives, AdminSelect, MediaPickerModal, UploadFields, RichContentEditor
+|   |-- admin/                   # AdminShell, AdminModal, AdminPrimitives, AdminSelect, MediaPickerModal, ImageUploadField, DocumentUploadField, VideoUploadField, RichContentEditor
 |   |-- lightswind/              # seasonal-hover-cards.tsx, sliding-logo-marquee.tsx
 |   |-- ui/                      # Primitif shadcn/ui (card.tsx, chart.tsx, skeleton.tsx, c-chart-21.tsx)
-|   `-- *.tsx                    # Navbar, Footer, HeroSection, ManagementOrgTree, EditorialSelect, BkkApplyForm, dll.
+|   `-- *.tsx                    # Navbar, Footer, HeroSection, ManagementOrgTree, MediaEmbedPlayer, ReusableEmbedShowcase, EditorialSelect, BkkApplyForm, dll.
 |-- lib/
 |   |-- api.ts                   # API_BASE_URL, BACKEND_ORIGIN, ApiError, extractErrorDisplay, publicFetch, publicPost, resolveMediaUrl
 |   |-- home-bundle.ts           # Deduplikasi & cache klien GET /public/home agar beranda mobile hanya menembak 1 request API

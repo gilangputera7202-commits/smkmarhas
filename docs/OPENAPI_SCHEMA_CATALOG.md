@@ -3,6 +3,7 @@
 Dokumen ini adalah referensi skema resmi ala **OpenAPI 3.1 / Swagger** untuk **seluruh fitur, komponen, model database, DTO validasi, dan endpoint REST API** pada platform SMK Marhas Margahayu.
 
 - **Base URL Lokal**: `http://localhost:4000/api/v1`
+- **Live Interactive Swagger UI**: `GET /api/v1/docs` (otomatis redirect dari root URL backend `/`)
 - **Live Machine-Readable OpenAPI 3.1 Spec**: `GET /api/v1/docs/openapi.json`
 - **Interactive Schema Explorer UI**: `/admin/panduan` (Tab `API Reference`)
 
@@ -81,6 +82,8 @@ properties:
 | `InquiryStatus` | `UNREAD`, `READ`, `REPLIED`, `ARCHIVED` |
 | `FacilityCampus` | `KAMPUS_1`, `KAMPUS_2` |
 | `GalleryMediaType` | `PHOTO`, `VIDEO` |
+| `BkkPosterCategory` | `LOWONGAN`, `MAGANG`, `CAMPUS_HIRING`, `INFO_BKK` |
+| `EmbedPlatform` | `INSTAGRAM`, `YOUTUBE`, `TIKTOK`, `VIDEO_UPLOAD` |
 | `AnalyticsMetricKey` | `page_views`, `news_reads`, `bkk_views`, `spmb_clicks` |
 
 ---
@@ -90,6 +93,8 @@ properties:
 ### 3.1 Modul Health & OpenAPI Spec
 - **`GET /api/v1/health`** (`@Public()`)
   - **Response `200` (`HealthStatus`)**: `{ status: "healthy", database: "mysql-connected", uptimeSeconds: integer, service: "smk-marhas-api" }`
+- **`GET /api/v1/docs`** (`@Public()`)
+  - **Response `200` (`text/html`)**: Antarmuka interaktif **Swagger UI 5** untuk menguji seluruh endpoint API. Root URL backend (`/`, `/api`, `/api/v1`, `/docs`, `/swagger`) otomatis redirect `302` ke endpoint ini.
 - **`GET /api/v1/docs/openapi.json`** (`@Public()`)
   - **Response `200`**: Dokumen JSON standar OpenAPI `3.1.0` murni (siap impor ke Swagger UI / Postman).
 
@@ -134,11 +139,11 @@ properties:
 ---
 
 ### 3.5 Modul Berita Sekolah (`/berita` & `/admin/berita`)
-- **Entity (`NewsArticle`)**: `{ id, slug, title, excerpt, content (HTML), category, imageUrl, authorName, authorRole, readTime, isFeatured: boolean, viewsCount: integer, status: PublishStatus, publishedAt, authorId, createdAt, updatedAt }`.
-- **Public**: `GET /public/news?category=&limit=`, `GET /public/news/:slugOrId` (otomatis `viewsCount + 1`).
+- **Entity (`NewsArticle`)**: `{ id, slug, title, excerpt, content (HTML), category, imageUrl, authorName, authorRole, readTime, isFeatured: boolean, viewsCount: integer, videoUrl: string|null, embedUrl: string|null, embedId: string|null, mediaEmbed: MediaEmbed|null, status: PublishStatus, publishedAt, authorId, createdAt, updatedAt }`.
+- **Public**: `GET /public/news?category=&limit=`, `GET /public/news/:slugOrId` (otomatis `viewsCount + 1`, menghormati toggle `media_upload_policy.allowExternalEmbeds`).
 - **Admin (`CreateNewsDto` / `PatchNewsDto`, Roles: `SUPER_ADMIN`, `HUMAS_EDITOR`)**:
   - `GET / POST /admin/news`, `PATCH / DELETE /admin/news/:id`.
-  - Required saat POST: `title` (`4..255`), `excerpt` (`min 8`), `content` (`min 15`), `category` (`max 80`), `imageUrl` (`max 500`). Opsional: `authorName` (`max 150`), `authorRole` (`max 150`), `readTime` (`max 40`), `isFeatured`, `status`.
+  - Required saat POST: `title` (`4..255`), `excerpt` (`min 8`), `content` (`min 15`), `category` (`max 80`), `imageUrl` (`max 500`). Opsional: `authorName` (`max 150`), `authorRole` (`max 150`), `readTime` (`max 40`), `videoUrl` (`max 500`), `embedUrl` (`max 12000`, mendukung tempel URL atau HTML `<blockquote>` Instagram), `embedId` (`max 100`, relasi `MediaEmbed` reusable), `isFeatured`, `status`.
 
 ---
 
@@ -163,14 +168,17 @@ properties:
 ---
 
 ### 3.8 Modul Bursa Kerja Khusus - BKK (`/bursa-kerja` & `/admin/bkk`)
-- **Entity (`BkkJob` & `BkkApplication`)**:
+- **Entity (`BkkJob`, `BkkApplication` & `BkkPoster`)**:
   - `BkkJob`: `{ id, slug, title, companyName, companyLogo, partnerId, major: JobMajor, jobType: JobType, location, cityTag, salaryRange, quota, deadline, deadlineLabel, summary, skills: string[], requirements: string[], documents: string[], isUrgent: boolean, status: JobStatus }`.
   - `BkkApplication`: `{ id, trackingCode, jobId, applicantName, whatsapp, email, batchClass, major, cvUrl, portfolioUrl, coverNote, status: ApplicationStatus, adminNotes, createdAt }`.
+  - `BkkPoster`: `{ id, title, companyName, category: BkkPosterCategory, imageUrl, caption: string|null, linkUrl: string|null, isActive: boolean, sortOrder: integer, createdAt, updatedAt }`.
 - **Public**:
+  - `GET /public/bkk-posters` (cache 60s, maks `10` poster lowongan aktif untuk grid etalase atas `/bursa-kerja`).
   - `GET /public/bkk-jobs?major=&jobType=&status=&q=`, `GET /public/bkk-jobs/:slugOrId`.
   - `POST /public/bkk-jobs/:slugOrId/apply` (`multipart/form-data`, limit `6/60s`, `CreateBkkApplicationDto`: required `applicantName` `2..160`, `whatsapp` `8..40`, `major` `2..80`; opsional file `cv` PDF maks `3 MB`, `email`, `batchClass`, `portfolioUrl`, `coverNote`, honeypot `website`). Mengembalikan `{ trackingCode, applicantName, status }`.
   - `GET /public/bkk-applications/track?code=<trackingCode>&whatsapp=<nomor>` (limit `15/60s`).
 - **Admin (Roles: `SUPER_ADMIN`, `BKK_OFFICER`)**:
+  - `GET / POST /admin/bkk-posters` (`CreateBkkPosterDto`: required `title` `3..200`, `companyName` `2..180`, `imageUrl` `3..500`; opsional `category`, `caption`, `linkUrl`, `isActive` dibatasi maks `10` poster aktif, `sortOrder`), `PATCH / DELETE /admin/bkk-posters/:id`.
   - `GET / POST /admin/bkk-jobs` (`CreateBkkJobDto`: required `title` `3..220`, `companyName` `2..180`, `location` `max 150`, `salaryRange` `max 150`, `quota` `max 80`, `deadlineLabel` `max 80`, `summary` `min 5`), `PATCH / DELETE /admin/bkk-jobs/:id`.
   - `GET /admin/bkk-applications`, `PATCH /admin/bkk-applications/:id` (`PatchBkkApplicationDto`: `status?: ApplicationStatus`, `adminNotes?: string`), `DELETE /admin/bkk-applications/:id`, `GET /admin/bkk-applications/export` (`text/csv`).
 
@@ -202,19 +210,27 @@ properties:
 
 ---
 
-### 3.11 Modul Pustaka Media Drive (`/admin/pustaka` & `/api/v1/admin/media`)
+### 3.11 Modul Pustaka Media Drive, Pengaman Video & Pustaka Embed Reusable (`/admin/pustaka` & `/api/v1/admin/media`, `/api/v1/admin/embeds`)
+- **`GET /admin/media/policy`** (Semua Role):
+  - Response `200` (`MediaUploadPolicy`): `{ allowVideoUpload: boolean, maxVideoSizeMb: integer (1..50), maxImageSizeMb: integer (1..20), maxDocSizeMb: integer (1..25), allowExternalEmbeds: boolean }` (dikelola melalui `school_settings['media_upload_policy']` di `/admin/pengaturan`).
 - **`POST /admin/media/upload`** (`multipart/form-data`, Semua Role):
-  - Fields: `file` (`binary`, wajib magic bytes `JPG`/`PNG`/`WebP` maks `5 MB` atau `PDF` maks `10 MB`), `folder` (`string`, opsional).
+  - Fields: `file` (`binary`, wajib magic bytes `JPG`/`PNG`/`WebP`, `PDF`, atau video `MP4`/`WebM` sesuai kebijakan `media_upload_policy`), `folder` (`string`, opsional). Jika `allowVideoUpload === false`, unggahan video ditolak `403 Forbidden`.
   - Response `201`: `MediaAsset & { fullUrl: string }`.
 - **`GET /admin/media/library`** (Semua Role):
-  - Query: `q?: string`, `folder?: string`, `type?: "all"|"image"|"pdf"`, `skip?: integer`, `take?: integer (1..100)`.
+  - Query: `q?: string`, `folder?: string`, `type?: "all"|"image"|"pdf"|"video"`, `skip?: integer`, `take?: integer (1..100)`.
   - Response `200`: `{ items: MediaAsset[], total: integer, hasMore: boolean, summary: { totalFiles: integer, totalBytes: integer, folders: string[] } }`.
 - **`DELETE /admin/media/:id`** (`SUPER_ADMIN`, `HUMAS_EDITOR`) -> `{ deleted: true, id: string }`.
+- **Pustaka Embed Reusable (`MediaEmbed`)**:
+  - **Public**: `GET /public/embeds?page=<pageKey>` (cache 60s, mengembalikan embed aktif sesuai `targetPages`; otomatis menonaktifkan embed eksternal jika `allowExternalEmbeds === false`).
+  - **Admin**: `GET / POST / PATCH /admin/embeds` (Semua Role), `DELETE /admin/embeds/:id` (`SUPER_ADMIN`, `HUMAS_EDITOR`, `BKK_OFFICER`).
+  - **Request (`CreateMediaEmbedDto`)**: `title` (`3..220`, required), `sourceUrl` (`5..12000`, required, menerima URL langsung Instagram/YouTube/TikTok, path `/uploads/...mp4|webm`, maupun kode HTML `<blockquote>` Instagram), `caption?` (`max 4000`), `thumbnailUrl?` (`max 500`), `targetPages?` (`string[]`), `isActive?`, `sortOrder?`.
 
 ---
 
 ### 3.12 Modul Dokumentasi `.md` & OpenAPI Registry (`/admin/panduan` & `/api/v1/admin/docs`)
 - **Entity (`ApiDocDocument`)**: `{ id, slug, title, tab: "guide"|"api"|"tech", groupName, summary, content (Markdown), openapiSpec: object|null, originalName, mimeType, sizeBytes, fileUrl, uploadedById, createdAt, updatedAt }`.
+- **`GET /api/v1/docs`** (`@Public()`)
+  - **Response `200` (`text/html`)**: Antarmuka interaktif **Swagger UI 5** untuk menguji seluruh endpoint API. Root URL backend (`/`, `/api`, `/api/v1`, `/docs`, `/swagger`) otomatis redirect `302` ke endpoint ini.
 - **`GET /api/v1/docs/openapi.json`** (`@Public()`): Mengembalikan spesifikasi penuh OpenAPI `3.1.0`.
 - **`GET /api/v1/admin/docs`** (`bearerAuth`, Semua Role): Daftar seluruh dokumen `.md` & OpenAPI yang tersimpan (`?tab=&q=`).
 - **`POST /api/v1/admin/docs/upload`** (`bearerAuth`, Semua Role, `multipart/form-data`):

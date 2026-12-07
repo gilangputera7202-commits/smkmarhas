@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import SubpageHeroBanner from "@/components/SubpageHeroBanner";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
 
@@ -50,7 +51,7 @@ const GALLERY_FALLBACK: GalleryPhoto[] = [
     caption:
       "Kolaborasi tim pengembangan dalam sesi review kode dan pengujian antarmuka pengguna.",
     eventDate: "2026",
-    src: "/images/pplg-hero-bg.webp",
+    src: "/images/fasilitas-coding.webp",
   },
   {
     title: "Halaman & Sarana Kampus Terpadu",
@@ -306,6 +307,14 @@ export default function GaleriPage() {
           </div>
         </div>
       )}
+
+      <ReusableEmbedShowcase
+        pageKey="galeri"
+        eyebrow="Arsip Reels & Video @marhasupdate"
+        title="Kumpulan Video & Instagram Reels Sekolah"
+        subtitle="Dokumentasi visual terpilih dari berbagai acara sekolah, karya siswa, dan kunjungan industri."
+        maxItems={6}
+      />
     </div>
   );
 }

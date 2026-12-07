@@ -2,7 +2,7 @@ const ANNOUNCEMENT_COVER_MAP: Record<string, string> = {
   SPMB: "/images/hero-marhas-bg.webp",
   AKADEMIK: "/images/fasilitas-kampus.webp",
   BKK: "/images/tmo-hero-bg.webp",
-  PRESTASI: "/images/pplg-hero-bg.webp",
+  PRESTASI: "/images/samples/prestasi-lks-ai-nasional-2026.webp",
   UMUM: "/images/fasilitas-kampus.webp",
 };
 

@@ -3,7 +3,10 @@
 import {
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileText,
+  Image as ImageIcon,
   MessageCircle,
   Pencil,
   StickyNote,
@@ -26,12 +29,33 @@ import { useAdmin } from "@/lib/admin-context";
 type JobMajor = "SEMUA" | "PPLG" | "TEKNIK_MESIN";
 type JobType = "FULL_TIME" | "MAGANG_PKL";
 type JobStatus = "OPEN" | "CLOSED" | "DRAFT";
+type BkkPosterCategory = "LOWONGAN" | "MAGANG" | "CAMPUS_HIRING" | "INFO_BKK";
 type ApplicationStatus =
   | "NEW"
   | "REVIEWING"
   | "INTERVIEW"
   | "ACCEPTED"
   | "REJECTED";
+
+interface BkkPosterRecord {
+  id: string;
+  title: string;
+  companyName: string;
+  category: BkkPosterCategory;
+  imageUrl: string;
+  caption: string | null;
+  linkUrl: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+const POSTER_CATEGORY_OPTIONS: AdminSelectOption[] = [
+  { value: "LOWONGAN", label: "Lowongan Kerja", tone: "info" },
+  { value: "MAGANG", label: "Program Magang / PKL", tone: "success" },
+  { value: "CAMPUS_HIRING", label: "Campus Hiring", tone: "accent" },
+  { value: "INFO_BKK", label: "Info & Pembekalan BKK", tone: "warning" },
+];
 
 interface BkkJobRecord {
   id: string;
@@ -102,10 +126,26 @@ export default function AdminBkkPage() {
   } = useAdmin();
   const { isDark, card, input, label } = useMinimalAdminTheme();
 
-  const [tab, setTab] = useState<"jobs" | "applicants">("jobs");
+  const [tab, setTab] = useState<"posters" | "jobs" | "applicants">("posters");
+  const [posters, setPosters] = useState<BkkPosterRecord[]>([]);
   const [jobs, setJobs] = useState<BkkJobRecord[]>([]);
   const [applicants, setApplicants] = useState<BkkApplicantRecord[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Poster CRUD modal state
+  const [posterModal, setPosterModal] = useState(false);
+  const [editingPoster, setEditingPoster] = useState<BkkPosterRecord | null>(
+    null,
+  );
+  const [savingPoster, setSavingPoster] = useState(false);
+  const [pTitle, setPTitle] = useState("");
+  const [pCompany, setPCompany] = useState("");
+  const [pCategory, setPCategory] = useState<BkkPosterCategory>("LOWONGAN");
+  const [pImageUrl, setPImageUrl] = useState("");
+  const [pCaption, setPCaption] = useState("");
+  const [pLinkUrl, setPLinkUrl] = useState("");
+  const [pSortOrder, setPSortOrder] = useState(0);
+  const [pIsActive, setPIsActive] = useState(true);
 
   // Applicant filters
   const [appSearch, setAppSearch] = useState("");
@@ -146,10 +186,12 @@ export default function AdminBkkPage() {
   const loadBkk = useCallback(async () => {
     setLoading(true);
     try {
-      const [jobsData, appsData] = await Promise.all([
+      const [postersData, jobsData, appsData] = await Promise.all([
+        adminRequest<BkkPosterRecord[]>("/admin/bkk-posters"),
         adminRequest<BkkJobRecord[]>("/admin/bkk-jobs"),
         adminRequest<BkkApplicantRecord[]>("/admin/bkk-applications"),
       ]);
+      setPosters(postersData);
       setJobs(jobsData);
       setApplicants(appsData);
       await refreshBadges();
@@ -162,6 +204,135 @@ export default function AdminBkkPage() {
       setLoading(false);
     }
   }, [adminRequest, refreshBadges, showToast]);
+
+  const activePosterCount = useMemo(
+    () => posters.filter((p) => p.isActive).length,
+    [posters],
+  );
+
+  const openCreatePoster = () => {
+    setEditingPoster(null);
+    setPTitle("");
+    setPCompany("");
+    setPCategory("LOWONGAN");
+    setPImageUrl("");
+    setPCaption("");
+    setPLinkUrl("#lowongan");
+    setPSortOrder(posters.length + 1);
+    setPIsActive(activePosterCount < 10);
+    setPosterModal(true);
+  };
+
+  const openEditPoster = (item: BkkPosterRecord) => {
+    setEditingPoster(item);
+    setPTitle(item.title);
+    setPCompany(item.companyName);
+    setPCategory(item.category);
+    setPImageUrl(item.imageUrl);
+    setPCaption(item.caption || "");
+    setPLinkUrl(item.linkUrl || "");
+    setPSortOrder(item.sortOrder);
+    setPIsActive(item.isActive);
+    setPosterModal(true);
+  };
+
+  const handleSavePoster = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pImageUrl.trim()) {
+      showToast("Unggah atau pilih gambar poster lowongan terlebih dahulu.", "error");
+      return;
+    }
+    setSavingPoster(true);
+    try {
+      const payload = {
+        title: pTitle.trim(),
+        companyName: pCompany.trim(),
+        category: pCategory,
+        imageUrl: pImageUrl.trim(),
+        caption: pCaption.trim() || undefined,
+        linkUrl: pLinkUrl.trim() || undefined,
+        sortOrder: Number(pSortOrder) || 0,
+        isActive: pIsActive,
+      };
+      if (editingPoster) {
+        await adminRequest(`/admin/bkk-posters/${editingPoster.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        showToast("Poster lowongan BKK diperbarui.");
+      } else {
+        await adminRequest("/admin/bkk-posters", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        showToast("Poster lowongan BKK ditambahkan ke etalase atas.");
+      }
+      setPosterModal(false);
+      await loadBkk();
+    } catch (err) {
+      showErrorToast(err, "Gagal menyimpan poster lowongan BKK.");
+    } finally {
+      setSavingPoster(false);
+    }
+  };
+
+  const togglePosterActive = async (item: BkkPosterRecord) => {
+    const nextActive = !item.isActive;
+    if (nextActive && activePosterCount >= 10) {
+      showToast(
+        "Maksimal 10 poster lowongan aktif yang dapat dipajang bersamaan. Nonaktifkan salah satu poster lain terlebih dahulu.",
+        "error",
+      );
+      return;
+    }
+    const ok = await confirmAction({
+      badgeText: nextActive ? "Tampilkan Poster" : "Sembunyikan Poster",
+      title: nextActive
+        ? `Tampilkan poster "${item.title}" di etalase atas BKK?`
+        : `Sembunyikan poster "${item.title}" dari etalase publik?`,
+      description: nextActive
+        ? "Poster akan langsung tampil di grid bagian atas halaman /bursa-kerja."
+        : "Poster tetap tersimpan di admin namun tidak tampil di halaman publik.",
+      confirmLabel: nextActive ? "Tampilkan" : "Sembunyikan",
+      tone: nextActive ? "info" : "warning",
+    });
+    if (!ok) return;
+    try {
+      await adminRequest(`/admin/bkk-posters/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      showToast(
+        nextActive
+          ? "Poster diaktifkan di etalase /bursa-kerja."
+          : "Poster dinonaktifkan.",
+      );
+      await loadBkk();
+    } catch (err) {
+      showErrorToast(err, "Gagal mengubah status tayang poster.");
+    }
+  };
+
+  const deletePoster = async (item: BkkPosterRecord) => {
+    const ok = await confirmAction({
+      badgeText: "Hapus Poster BKK",
+      title: `Hapus poster "${item.title}"?`,
+      description:
+        "Poster ini akan dihapus dari etalase atas halaman /bursa-kerja.",
+      confirmLabel: "Hapus Poster",
+      tone: "danger",
+    });
+    if (!ok) return;
+    try {
+      await adminRequest(`/admin/bkk-posters/${item.id}`, {
+        method: "DELETE",
+      });
+      showToast("Poster lowongan BKK dihapus.");
+      await loadBkk();
+    } catch (err) {
+      showErrorToast(err, "Gagal menghapus poster lowongan BKK.");
+    }
+  };
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
@@ -498,19 +669,32 @@ export default function AdminBkkPage() {
     <div className="space-y-5">
       <MinimalPageHeader
         title="Bursa Kerja Khusus"
-        description="Manajemen lowongan perusahaan mitra, verifikasi CV PDF, dan ekspor data pelamar untuk HRD."
-        countLabel={`${jobs.length} Lowongan · ${applicants.length} Pelamar`}
-        actionLabel={tab === "jobs" ? "Lowongan Baru" : "Export CSV / Excel"}
-        onAction={tab === "jobs" ? openCreateJob : handleExportCsv}
+        description="Kelola etalase 4-10 poster lowongan di bagian atas /bursa-kerja, daftar lowongan mitra, verifikasi CV PDF, dan ekspor data pelamar."
+        countLabel={`${activePosterCount}/10 Poster · ${jobs.length} Lowongan · ${applicants.length} Pelamar`}
+        actionLabel={
+          tab === "posters"
+            ? "Tambah Poster"
+            : tab === "jobs"
+              ? "Lowongan Baru"
+              : "Export CSV / Excel"
+        }
+        onAction={
+          tab === "posters"
+            ? openCreatePoster
+            : tab === "jobs"
+              ? openCreateJob
+              : handleExportCsv
+        }
       />
 
       <MinimalSearchFilterBar
         tabs={[
+          { key: "posters", label: `Poster Lowongan (${activePosterCount}/10)` },
           { key: "jobs", label: `Lowongan Kerja (${jobs.length})` },
           { key: "applicants", label: `Pelamar Masuk (${applicants.length})` },
         ]}
         activeTab={tab}
-        onTabChange={(k) => setTab(k as "jobs" | "applicants")}
+        onTabChange={(k) => setTab(k as "posters" | "jobs" | "applicants")}
       />
 
       {loading ? (
@@ -518,6 +702,147 @@ export default function AdminBkkPage() {
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-14 w-full rounded-2xl" />
           ))}
+        </div>
+      ) : tab === "posters" ? (
+        <div className="space-y-4">
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-[22px] border px-5 py-3.5 text-xs ${card}`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600">
+                <ImageIcon className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="font-bold">
+                  Etalase Poster Hero Atas (/bursa-kerja) · {activePosterCount} dari 10 slot aktif
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Disarankan memajang 4 hingga 10 poster lowongan berasio seragam (4:5 portrait) agar tampilan grid atas rapi di desktop maupun mobile.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/bursa-kerja"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300/60 px-3.5 py-1.5 text-[11px] font-bold transition hover:border-slate-500"
+            >
+              Lihat Etalase Publik
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          </div>
+
+          {posters.length === 0 ? (
+            <div
+              className={`flex flex-col items-center justify-center rounded-[24px] border border-dashed py-14 text-center ${card}`}
+            >
+              <ImageIcon className="h-8 w-8 text-slate-400" />
+              <p className="mt-2.5 text-sm font-bold">
+                Belum ada poster lowongan BKK
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Klik tombol &ldquo;Tambah Poster&rdquo; untuk memajang poster lowongan di bagian atas /bursa-kerja.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {posters.map((poster) => (
+                <article
+                  key={poster.id}
+                  className={`flex flex-col justify-between overflow-hidden rounded-[22px] border p-3 transition ${card} ${
+                    !poster.isActive ? "opacity-65" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100">
+                      <img
+                        src={resolveMediaUrl(poster.imageUrl)}
+                        alt={poster.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute top-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                        #{poster.sortOrder} · {poster.category}
+                      </span>
+                      <span
+                        className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          poster.isActive
+                            ? "bg-emerald-500 text-white"
+                            : "bg-slate-700 text-slate-200"
+                        }`}
+                      >
+                        {poster.isActive ? "Aktif" : "Nonaktif"}
+                      </span>
+                    </div>
+
+                    <div className="px-1 pt-3">
+                      <p className="truncate text-[10.5px] font-bold tracking-wide text-[#007cc3] uppercase">
+                        {poster.companyName}
+                      </p>
+                      <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug">
+                        {poster.title}
+                      </h3>
+                      {poster.caption && (
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-400">
+                          {poster.caption}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    className={`mt-3 flex items-center justify-between border-t px-1 pt-2.5 ${
+                      isDark ? "border-white/[0.06]" : "border-slate-100"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void togglePosterActive(poster)}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                        poster.isActive
+                          ? "bg-amber-500/12 text-amber-600 hover:bg-amber-500/20"
+                          : "bg-emerald-500/12 text-emerald-600 hover:bg-emerald-500/20"
+                      }`}
+                    >
+                      {poster.isActive ? (
+                        <>
+                          <EyeOff className="h-3 w-3" />
+                          Sembunyikan
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3 w-3" />
+                          Tayangkan
+                        </>
+                      )}
+                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditPoster(poster)}
+                        title="Edit poster"
+                        className={`cursor-pointer rounded-lg p-1.5 text-slate-400 ${
+                          isDark
+                            ? "hover:bg-white/8 hover:text-white"
+                            : "hover:bg-slate-100 hover:text-slate-900"
+                        }`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deletePoster(poster)}
+                        title="Hapus poster"
+                        className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       ) : tab === "jobs" ? (
         <div className={`overflow-hidden rounded-[24px] border ${card}`}>
@@ -1080,6 +1405,129 @@ export default function AdminBkkPage() {
               className="cursor-pointer rounded-xl bg-[#0e1726] px-5 py-2 text-xs font-semibold text-white"
             >
               {saving ? "Menyimpan..." : "Simpan"}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* BKK Poster Create / Edit Modal */}
+      <AdminModal
+        open={posterModal}
+        onClose={() => setPosterModal(false)}
+        confirmClose={Boolean(pTitle.trim() || pCompany.trim() || pCaption.trim())}
+        title={
+          editingPoster
+            ? "Edit Poster Lowongan BKK"
+            : "Tambah Poster Lowongan BKK"
+        }
+        subtitle="Dipajang pada grid etalase bagian atas halaman /bursa-kerja (maks. 10 poster aktif)"
+      >
+        <form onSubmit={(e) => void handleSavePoster(e)} className="space-y-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={label}>Judul Poster Lowongan</label>
+              <input
+                type="text"
+                required
+                minLength={3}
+                value={pTitle}
+                onChange={(e) => setPTitle(e.target.value)}
+                placeholder="Contoh: Lowongan Staff Administrasi"
+                className={input}
+              />
+            </div>
+            <div>
+              <label className={label}>Nama Perusahaan / Mitra</label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={pCompany}
+                onChange={(e) => setPCompany(e.target.value)}
+                placeholder="Contoh: PT Ingoude Indonesia"
+                className={input}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={label}>Kategori Poster</label>
+              <AdminSelect
+                value={pCategory}
+                onChange={(val) => setPCategory(val as BkkPosterCategory)}
+                ariaLabel="Kategori Poster BKK"
+                options={POSTER_CATEGORY_OPTIONS}
+              />
+            </div>
+            <div>
+              <label className={label}>Urutan Tampil (kecil = paling awal)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={pSortOrder}
+                onChange={(e) => setPSortOrder(Number(e.target.value) || 0)}
+                className={input}
+              />
+            </div>
+          </div>
+
+          <ImageUploadField
+            label="Gambar Poster Lowongan (Rasio 4:5 Portrait Disarankan)"
+            value={pImageUrl}
+            onChange={setPImageUrl}
+            folder="bkk"
+          />
+
+          <div>
+            <label className={label}>Keterangan / Ringkasan Kualifikasi</label>
+            <textarea
+              rows={3}
+              value={pCaption}
+              onChange={(e) => setPCaption(e.target.value)}
+              placeholder="Tuliskan posisi yang dibuka, kualifikasi utama, atau batas pengiriman lamaran..."
+              className={input}
+            />
+          </div>
+
+          <div>
+            <label className={label}>Tautan Tujuan (Opsional)</label>
+            <input
+              type="text"
+              value={pLinkUrl}
+              onChange={(e) => setPLinkUrl(e.target.value)}
+              placeholder="#lowongan atau https://..."
+              className={input}
+            />
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+            <input
+              type="checkbox"
+              checked={pIsActive}
+              onChange={(e) => setPIsActive(e.target.checked)}
+              className="h-4 w-4 rounded accent-[#0e1726]"
+            />
+            <span>
+              Tampilkan aktif di etalase atas /bursa-kerja ({activePosterCount}/10 slot terpakai)
+            </span>
+          </label>
+
+          <div className="flex justify-end gap-2 pt-3">
+            <button
+              type="button"
+              onClick={() => setPosterModal(false)}
+              className="cursor-pointer rounded-xl px-4 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={savingPoster}
+              className="cursor-pointer rounded-xl bg-[#0e1726] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1e293b] disabled:opacity-50"
+            >
+              {savingPoster ? "Menyimpan..." : "Simpan Poster"}
             </button>
           </div>
         </form>

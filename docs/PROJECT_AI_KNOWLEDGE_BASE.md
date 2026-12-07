@@ -32,6 +32,7 @@ Dokumen ini adalah **memori arsitektur menyeluruh** proyek monorepo **SMK Marhas
    - Navigasi halaman instan (`scroll-behavior: auto` di `globals.css`) serta dukungan **cubit 2 jari (*pinch-to-zoom*) + geser** di perangkat mobile pada bagan struktur organisasi (`ManagementOrgTree.tsx`).
    - Hash kata sandi memakai `argon2id` penuh, sedangkan refresh token acak 320-bit memakai `sha256` waktu-konstan (`timingSafeEqual` dengan fallback kompatibilitas `$argon2`) + eksekusi tulis sesi/audit paralel (`Promise.all`) agar login admin tetap instan di VM shared CPU.
    - Konversi otomatis seluruh gambar upload ke `WebP` (lebar maks `1920px`, kualitas `84`) via `sharp` dengan header HTTP cache `365 hari immutable`.
+   - Mode **Lite Click-to-Load Facade** pada `MediaEmbedPlayer.tsx` & `ReusableEmbedShowcase.tsx` (penundaan fetch via `IntersectionObserver`, `content-visibility: auto`, 0 iframe pihak ketiga saat initial load/scroll, serta maksimal 1 pemutar aktif sekaligus agar RAM mobile tetap ringan).
 
 ---
 
@@ -51,7 +52,7 @@ Dokumen ini adalah **memori arsitektur menyeluruh** proyek monorepo **SMK Marhas
 | `/prestasi` & `/prestasi/[slug]` | `app/prestasi/...` | `GET /public/achievements` & `/:slugOrId` |
 | `/berita` & `/berita/[slug]` | `app/berita/...` | `GET /public/news` & `/:slugOrId`, `POST /public/analytics/hit` |
 | `/pengumuman` & `/pengumuman/[slug]` | `app/pengumuman/...` | `GET /public/announcements` & `/:slugOrId` |
-| `/bursa-kerja` & `/bursa-kerja/[slug]` | `app/bursa-kerja/...` | `GET /public/bkk-jobs`, `POST .../apply`, `GET /public/bkk-applications/track` |
+| `/bursa-kerja` & `/bursa-kerja/[slug]` | `app/bursa-kerja/...` | `GET /public/bkk-posters`, `GET /public/bkk-jobs`, `GET /public/embeds?page=bursa-kerja`, `POST .../apply`, `GET /public/bkk-applications/track` |
 | `/galeri` | `app/galeri/page.tsx` | `GET /public/galleries` (`PHOTO` & `VIDEO`) |
 | `/kontak` | `app/kontak/page.tsx` | `POST /public/inquiries` + `SettingsContext` (`contact_info`) |
 | `/sitemap.xml` & `/robots.txt` | `app/sitemap.ts`, `app/robots.ts` | `GET /public/sitemap-data` |
@@ -63,11 +64,11 @@ Navigasi sidebar & `Ctrl+K` di `AdminShell.tsx` (`NAV_ITEMS`) dipisahkan per **5
 3. `/admin/prestasi` (`Prestasi Siswa`): `SUPER_ADMIN`, `HUMAS_EDITOR`. Mendukung piagam PDF & relasi jurusan.
 4. `/admin/berita` (`Berita Sekolah`): `SUPER_ADMIN`, `HUMAS_EDITOR`. Editor `RichContentEditor`.
 5. `/admin/jurusan` (`Jurusan & Karya`): `SUPER_ADMIN`, `HUMAS_EDITOR`. Tab Program Keahlian & Karya Siswa.
-6. `/admin/bkk` (`Bursa Kerja BKK`): `SUPER_ADMIN`, `BKK_OFFICER`. Lowongan + pipeline pelamar (`AdminSelect` + konfirmasi status penting, catatan internal, WhatsApp, export CSV).
+6. `/admin/bkk` (`Bursa Kerja BKK`): `SUPER_ADMIN`, `BKK_OFFICER`. Lowongan + pipeline pelamar (`AdminSelect` + konfirmasi status penting, catatan internal, WhatsApp, export CSV) + **Tab Poster Lowongan (4-10 poster aktif)** untuk etalase atas `/bursa-kerja`.
 7. `/admin/profil-sekolah` (`Profil & Sarana`): `SUPER_ADMIN`, `HUMAS_EDITOR`. 4 Tab: Guru/Hierarki (`orgTier`, `reportsToId`), Sarana (`KAMPUS_1`/`2`), Ekskul, Galeri (`PHOTO`/`VIDEO`).
-8. `/admin/pustaka` (`Pustaka Media`): Semua role (hapus khusus Super/Humas). Drive aset gambar & PDF terpusat.
+8. `/admin/pustaka` (`Pustaka Media`): Semua role (hapus khusus Super/Humas). Drive aset gambar, PDF & video `MP4`/`WebM` (terhubung ke pengaman `media_upload_policy`) + **Tab Pustaka Embed Reusable** (`Instagram Reels`, `YouTube`, `TikTok`, `Video`) lintas halaman.
 9. `/admin/interaksi` (`Interaksi & Mitra`): Semua role. 4 Tab: Kotak Masuk, Testimoni, Mitra Industri, FAQ.
-10. `/admin/pengaturan` (`Pengaturan`): 4 Tab: Pengaturan Sekolah (`spmb_config`, `general_info`, `contact_info`, `hero_stats`), Keamanan & Sesi Perangkat, Akun Operator (`SUPER_ADMIN`), Audit Log.
+10. `/admin/pengaturan` (`Pengaturan`): 4 Tab: Pengaturan Sekolah (`spmb_config`, `general_info`, `contact_info`, `hero_stats`, **`media_upload_policy`** untuk toggle on/off & batas MB unggah video serta toggle embed eksternal), Keamanan & Sesi Perangkat, Akun Operator (`SUPER_ADMIN`), Audit Log.
 11. `/admin/panduan` (`Panduan & API`): **Posisi paling bawah sidebar (di bawah Pengaturan)**. Referensi bergaya OpenAI/Swagger 3 kolom dengan fitur **Schema Inspector** per endpoint, tombol **OpenAPI JSON**, dan fitur **Unggah Dokumentasi `.md`**.
 12. `/admin/login`: Halaman masuk operator.
 
@@ -105,41 +106,43 @@ Navigasi sidebar & `Ctrl+K` di `AdminShell.tsx` (`NAV_ITEMS`) dipisahkan per **5
 - `auth`: Login Argon2id + lockout 5x/15m, rotasi refresh token cookie `marhas_rt` (`HttpOnly`, `SameSite=None; Secure` saat `NODE_ENV=production`), profil `/auth/me`, ganti sandi `/auth/password`, manajemen sesi `/auth/sessions`.
 - `public`: Seluruh endpoint pembacaan konten pengunjung, search global, hit analitik harian, form kontak ber-honeypot, lamar BKK ber-CV PDF maks 3 MB, dan pelacakan `trackingCode`.
 - `media`: Upload biner terverifikasi *magic bytes* (`JPG`, `PNG`, `WebP`, `PDF`), kompresi Sharp WebP `<=1920px` kualitas `84`, paginasi Drive `/admin/media/library`, dan hapus berkas fisik.
-- `docs`: Melayani spesifikasi **OpenAPI 3.1.0** (`GET /api/v1/docs/openapi.json`) serta CRUD & upload berkas dokumentasi **`.md` / `.markdown` / `.json` / `.yaml`** (`GET / POST / PATCH / DELETE /api/v1/admin/docs*`).
+- `docs`: Melayani antarmuka interaktif **Swagger UI** (`GET /api/v1/docs`, tujuan redirect `302` otomatis dari root URL backend `/`), spesifikasi **OpenAPI 3.1.0** (`GET /api/v1/docs/openapi.json`), serta CRUD & upload berkas dokumentasi **`.md` / `.markdown` / `.json` / `.yaml`** (`GET / POST / PATCH / DELETE /api/v1/admin/docs*`).
 - `admin`: 16 grup endpoint manajemen CMS sekolah + `GET /admin/dashboard/stats` + export CSV pelamar BKK anti-formula-injection.
 
 ---
 
-## 5. Daftar 22 Model Database Prisma & 13 Enum (`backend/prisma/schema.prisma`)
+## 5. Daftar 24 Model Database Prisma & 15 Enum (`backend/prisma/schema.prisma`)
 
-### 5.1 Daftar 22 Model (Tabel MySQL)
+### 5.1 Daftar 24 Model (Tabel MySQL)
 1. `User` (`users`): Akun admin, role, status aktif, `failedLoginCount`, `lockedUntil`.
 2. `AdminSession` (`admin_sessions`): Hash refresh token (`sha256` waktu-konstan untuk sesi baru + kompatibilitas mundur `$argon2id`) per perangkat, IP, User-Agent, `expiresAt`, `revokedAt`.
 3. `AuditLog` (`audit_logs`): Pencatatan seluruh aksi sensitif & mutasi CMS.
-4. `MediaAsset` (`media_assets`): Katalog berkas WebP & PDF beserta dimensi, byte size, dan folder.
+4. `MediaAsset` (`media_assets`): Katalog berkas WebP, PDF, dan video MP4/WebM beserta dimensi, byte size, dan folder.
 5. `ApiDocDocument` (`api_doc_documents`): Katalog dokumentasi teknis `.md` & skema OpenAPI yang diunggah lewat backend.
 6. `Announcement` (`announcements`): Pengumuman resmi ber-pin, prioritas, gambar poster, lampiran PDF, dan `expiresAt`.
 7. `Program` (`programs`): Program keahlian (`PPLG`, `TEKNIK_MESIN`), kuota, kaprog, JSON kompetensi/karier/alat.
 8. `ProgramProject` (`program_projects`): Portofolio karya siswa per jurusan.
 9. `Achievement` (`achievements`): Prestasi lomba Kabupaten s.d. Internasional + sertifikat PDF.
-10. `NewsArticle` (`news_articles`): Artikel berita kaya HTML + `viewsCount`.
+10. `NewsArticle` (`news_articles`): Artikel berita kaya HTML + `viewsCount`, video unggahan (`videoUrl`), embed langsung (`embedUrl`), dan relasi `MediaEmbed` reusable (`embedId`).
 11. `IndustryPartner` (`industry_partners`): Mitra DUDI & penempatan baris marquee (`1` atau `2`).
 12. `BkkJob` (`bkk_jobs`): Lowongan kerja/magang BKK beserta array `skills`, `requirements`, `documents`.
 13. `BkkApplication` (`bkk_applications`): Lamaran kerja dengan `trackingCode` unik, CV PDF, status seleksi, `adminNotes`.
-14. `TeacherStaff` (`teachers_staff`): Direktori guru & staf dengan self-relation `OrgHierarchy` (`orgTier`, `reportsToId`).
-15. `Facility` (`facilities`): Sarana sekolah berdasar `campus` (`KAMPUS_1` / `KAMPUS_2`).
-16. `Extracurricular` (`extracurriculars`): Ekstrakurikuler, jadwal, pembina, tujuan, aktivitas.
-17. `GalleryItem` (`gallery_items`): Dokumentasi `PHOTO` & `VIDEO` (`video_url`).
-18. `Testimonial` (`testimonials`): Kutipan alumni, siswa, dan mitra industri.
-19. `Faq` (`faqs`): Tanya jawab umum & SPMB.
-20. `ContactInquiry` (`contact_inquiries`): Pesan masuk publik & catatan internal staf.
-21. `SchoolSetting` (`school_settings`): Konfigurasi JSON (`general_info`, `contact_info`, `spmb_config`, `hero_stats`, `home_stats`).
-22. `AnalyticsEventDaily` (`analytics_events_daily`): Counter harian unik per `(eventDate, metricKey)`.
+14. `BkkPoster` (`bkk_posters`): Etalase poster lowongan kerja & magang BKK (4-10 poster aktif di hero atas `/bursa-kerja`) dengan CRUD penuh.
+15. `MediaEmbed` (`media_embeds`): Pustaka Embed reusable lintas halaman (Instagram Reels/Post, YouTube, TikTok, Video Upload) dengan array `targetPages` JSON.
+16. `TeacherStaff` (`teachers_staff`): Direktori guru & staf dengan self-relation `OrgHierarchy` (`orgTier`, `reportsToId`).
+17. `Facility` (`facilities`): Sarana sekolah berdasar `campus` (`KAMPUS_1` / `KAMPUS_2`).
+18. `Extracurricular` (`extracurriculars`): Ekstrakurikuler, jadwal, pembina, tujuan, aktivitas.
+19. `GalleryItem` (`gallery_items`): Dokumentasi `PHOTO` & `VIDEO` (`video_url`).
+20. `Testimonial` (`testimonials`): Kutipan alumni, siswa, dan mitra industri.
+21. `Faq` (`faqs`): Tanya jawab umum & SPMB.
+22. `ContactInquiry` (`contact_inquiries`): Pesan masuk publik & catatan internal staf.
+23. `SchoolSetting` (`school_settings`): Konfigurasi JSON (`general_info`, `contact_info`, `spmb_config`, `hero_stats`, `home_stats`, `media_upload_policy`).
+24. `AnalyticsEventDaily` (`analytics_events_daily`): Counter harian unik per `(eventDate, metricKey)`.
 
-### 5.2 Daftar 13 Enum
-`AdminRole`, `PublishStatus`, `AnnouncementCategory`, `AnnouncementPriority`, `AchievementLevel`, `JobMajor`, `JobType`, `JobStatus`, `ApplicationStatus`, `InquiryStatus`, `gallery_items_media_type`, `facilities_campus`, `extracurriculars_status`.
+### 5.2 Daftar 15 Enum
+`AdminRole`, `PublishStatus`, `AnnouncementCategory`, `AnnouncementPriority`, `AchievementLevel`, `JobMajor`, `JobType`, `JobStatus`, `ApplicationStatus`, `InquiryStatus`, `gallery_items_media_type`, `facilities_campus`, `extracurriculars_status`, `BkkPosterCategory`, `EmbedPlatform`.
 
-### 5.3 Urutan 8 Migrasi Prisma
+### 5.3 Urutan 9 Migrasi Prisma
 1. `20261129175328_init_smk_marhas`
 2. `20261204132400_phase2_zero_gap_upgrades`
 3. `20261204150000_phase3_visual_overhaul`
@@ -148,6 +151,7 @@ Navigasi sidebar & `Ctrl+K` di `AdminShell.tsx` (`NAV_ITEMS`) dipisahkan per **5
 6. `20261206124500_announcement_image_url`
 7. `20261206142000_performance_indexes`
 8. `20261206180000_api_doc_documents`
+9. `20261207080000_bkk_posters_media_embeds_video`
 
 ---
 

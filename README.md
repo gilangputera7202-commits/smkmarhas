@@ -49,7 +49,7 @@ Repositori monorepo resmi platform digital **SMK Marhas Margahayu** (Kabupaten B
 | **Dokumentasi Teknis & Coding** | Peta *"kalau mau ubah X edit file mana"*, resep coding Prisma/NestJS/Next.js, standar UI Admin, dan playbook darurat server. | [`TECHNICAL_DOCUMENTATION.md`](./TECHNICAL_DOCUMENTATION.md) |
 | **Memori AI & Katalog Skema OpenAPI** | Konteks lengkap seluruh proyek agar AI tidak lupa, aturan wajib `AGENTS.md`, dan skema OpenAPI 3.1 / Swagger seluruh fitur & API. | [`docs/`](./docs/README.md) & [`AGENTS.md`](./AGENTS.md) |
 | **Frontend Web & Admin** | Next.js `16.4.6` App Router, daftar seluruh route publik & `/admin/*`, arsitektur state/API, komponen UI/chart/portal dropdown, env vars, dan build. | [`frontend/README.md`](./frontend/README.md) |
-| **Backend API & MySQL** | NestJS `11`, guard/filter/interceptor, Argon2id + cookie sesi, 22 model Prisma + 13 enum + 8 migrasi, validasi DTO, upload WebP/MD, dan semua endpoint. | [`backend/README.md`](./backend/README.md) |
+| **Backend API & MySQL** | NestJS `11`, guard/filter/interceptor, Argon2id + cookie sesi, 24 model Prisma + 15 enum + 9 migrasi, validasi DTO, upload WebP/PDF/Video/MD, BKK Poster Showcase, dan Pustaka Embed reusable. | [`backend/README.md`](./backend/README.md) |
 | **Deploy Railway** | Panduan langkah demi langkah deploy 2 service (`backend` + `frontend`) + MySQL + Railway Volume `/app/storage/uploads`. | [`RAILWAY_DEPLOYMENT.md`](./RAILWAY_DEPLOYMENT.md) |
 | **Deploy VPS Produksi** | Setup Ubuntu VPS, user MySQL terbatas, Nginx reverse proxy (`/api/`, `/uploads/`, `/`), Certbot SSL, PM2, dan backup harian. | [`VPS_DEPLOYMENT.md`](./VPS_DEPLOYMENT.md) |
 | **Panduan Interaktif Dashboard** | Dokumentasi & API Reference 3-kolom langsung di sidebar Admin paling bawah (di bawah menu **Pengaturan**). | [`/admin/panduan`](./frontend/app/admin/panduan/page.tsx) |
@@ -69,7 +69,7 @@ Company_Profile_Marhas/
 |   |-- railway.json             # Railpack deploy config (healthcheck "/")
 |   `-- README.md                # Dokumentasi teknis Frontend lengkap
 |-- backend/                     # NestJS 11 REST API + Prisma 6.6 + MySQL 8.0 + Sharp Media Engine
-|   |-- prisma/                  # schema.prisma (22 model, 13 enum), 8 migrasi, seed.ts
+|   |-- prisma/                  # schema.prisma (24 model, 15 enum), 9 migrasi, seed.ts
 |   |-- src/
 |   |   |-- common/              # Guards, AllExceptionsFilter, ResponseInterceptor, Audit, Cache, Sanitizer
 |   |   |-- config/              # env.validation.ts (gagal cepat jika secret/DB tidak valid)

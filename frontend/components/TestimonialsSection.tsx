@@ -34,7 +34,7 @@ const STORIES: Story[] = [
       "Siswa PPLG SMK Marhas mampu berkolaborasi membangun aplikasi web modern dengan pemahaman logika dan alur kerja tim yang solid.",
     name: "Nadia Putri Rahma",
     role: "Tech Lead · Mitra Software House",
-    image: "/images/pplg-hero-bg.webp",
+    image: "/images/fasilitas-coding.webp",
     imgBg: "bg-sky-900",
   },
   {

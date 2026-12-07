@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import SubpageHeroBanner from "@/components/SubpageHeroBanner";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
 
@@ -57,7 +58,7 @@ const FACILITY_ITEMS: FacilityDetail[] = [
       "Akses Repository & Simulasi Deployment Cloud",
     ],
     capacity: "30 Siswa / Sesi",
-    image: "/images/pplg-hero-bg.webp",
+    image: "/images/fasilitas-coding.webp",
   },
   {
     id: "bengkel-bubut-cnc",
@@ -349,6 +350,13 @@ export default function FasilitasPage() {
           </div>
         </div>
       )}
+
+      <ReusableEmbedShowcase
+        pageKey="fasilitas"
+        eyebrow="Tur Workshop & Bengkel"
+        title="Video Praktik Bengkel & Fasilitas Kampus"
+        subtitle="Lihat langsung pengalaman praktik mesin, pengelasan, dan laboratorium komputer di SMK Marhas."
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ManagementOrgTree, { type OrgMember } from "@/components/ManagementOrgTree";
+import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import SubpageHeroBanner from "@/components/SubpageHeroBanner";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
 
@@ -277,6 +278,13 @@ export default function GuruStafPage() {
           </div>
         )}
       </main>
+
+      <ReusableEmbedShowcase
+        pageKey="guru-staf"
+        eyebrow="Apresiasi Guru & Pendidik"
+        title="Momen Kebersamaan & Hari Guru SMK Marhas"
+        subtitle="Video dokumentasi kegiatan guru, pembinaan vokasi, dan peringatan Hari Guru Nasional."
+      />
     </div>
   );
 }

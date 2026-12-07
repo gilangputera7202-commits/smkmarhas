@@ -116,7 +116,7 @@ const PPLG_GALLERY_ITEMS = [
     description: "Manajemen antrean servis bengkel dan stok suku cadang.",
   },
   {
-    url: "/images/pplg-hero-bg.webp",
+    url: "/images/fasilitas-coding.webp",
     title: "E-Kantin Pintar QRIS",
     category: "Web & FinTech",
     description: "Pemesanan makanan kantin tanpa antre dengan pembayaran QRIS.",
@@ -155,7 +155,7 @@ const PPLG_GALLERY_ITEMS = [
 
 const PPLG_RING_IMAGES = [
   "/images/fasilitas-coding.webp",
-  "/images/pplg-hero-bg.webp",
+  "/images/fasilitas-coding.webp",
   "/images/kurikulum-pplg.webp",
   "/images/kurikulum-ukk.webp",
   "/images/kurikulum-pkl.webp",
@@ -164,7 +164,7 @@ const PPLG_RING_IMAGES = [
 
 const PPLG_MARQUEE_IMAGES = [
   { src: "/images/fasilitas-coding.webp", alt: "Dashboard ERP Bengkel" },
-  { src: "/images/pplg-hero-bg.webp", alt: "Aplikasi Mobile Siswa" },
+  { src: "/images/fasilitas-coding.webp", alt: "Aplikasi Mobile Siswa" },
   { src: "/images/kurikulum-pplg.webp", alt: "Desain Antarmuka UI/UX" },
   { src: "/images/kurikulum-ukk.webp", alt: "Sistem Ujian & UKK" },
   { src: "/images/kurikulum-pkl.webp", alt: "Proyek Industri PKL" },
@@ -180,7 +180,7 @@ const PPLG_CAROUSEL_ITEMS = [
     subtitle: "Tim XII PPLG",
   },
   {
-    src: "/images/pplg-hero-bg.webp",
+    src: "/images/fasilitas-coding.webp",
     title: "E-Kantin Pintar QRIS",
     subtitle: "Tim XI PPLG",
   },

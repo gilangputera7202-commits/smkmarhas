@@ -21,7 +21,7 @@ const PROGRAMS: ProgramShowcaseItem[] = [
       "Mendalami rekayasa web & mobile, UI/UX design, cloud computing, dan pengembangan gim interaktif berbasis proyek industri nyata.",
     meta: "4 Rombel · Pemrograman & Gim",
     href: "/jurusan/pplg",
-    image: "/images/pplg-hero-bg.webp",
+    image: "/images/fasilitas-coding.webp",
     alt: "Siswa Program Keahlian PPLG SMK Marhas Margahayu praktikum di laboratorium komputer",
     ctaLabel: "Jelajahi Program PPLG",
     ctaTone: "dark",

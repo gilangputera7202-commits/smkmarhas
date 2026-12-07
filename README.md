@@ -49,7 +49,7 @@ Repositori monorepo resmi platform digital **SMK Marhas Margahayu** (Kabupaten B
 | **Dokumentasi Teknis & Coding** | Peta *"kalau mau ubah X edit file mana"*, resep coding Prisma/NestJS/Next.js, standar UI Admin, dan playbook darurat server. | [`TECHNICAL_DOCUMENTATION.md`](./TECHNICAL_DOCUMENTATION.md) |
 | **Memori AI & Katalog Skema OpenAPI** | Konteks lengkap seluruh proyek agar AI tidak lupa, aturan wajib `AGENTS.md`, dan skema OpenAPI 3.1 / Swagger seluruh fitur & API. | [`docs/`](./docs/README.md) & [`AGENTS.md`](./AGENTS.md) |
 | **Frontend Web & Admin** | Next.js `16.4.6` App Router, daftar seluruh route publik & `/admin/*`, arsitektur state/API, komponen UI/chart/portal dropdown, env vars, dan build. | [`frontend/README.md`](./frontend/README.md) |
-| **Backend API & MySQL** | NestJS `11`, guard/filter/interceptor, Argon2id + cookie sesi, 21 model Prisma + 13 enum + 7 migrasi, validasi DTO, upload WebP, dan semua endpoint. | [`backend/README.md`](./backend/README.md) |
+| **Backend API & MySQL** | NestJS `11`, guard/filter/interceptor, Argon2id + cookie sesi, 22 model Prisma + 13 enum + 8 migrasi, validasi DTO, upload WebP/MD, dan semua endpoint. | [`backend/README.md`](./backend/README.md) |
 | **Deploy Railway** | Panduan langkah demi langkah deploy 2 service (`backend` + `frontend`) + MySQL + Railway Volume `/app/storage/uploads`. | [`RAILWAY_DEPLOYMENT.md`](./RAILWAY_DEPLOYMENT.md) |
 | **Deploy VPS Produksi** | Setup Ubuntu VPS, user MySQL terbatas, Nginx reverse proxy (`/api/`, `/uploads/`, `/`), Certbot SSL, PM2, dan backup harian. | [`VPS_DEPLOYMENT.md`](./VPS_DEPLOYMENT.md) |
 | **Panduan Interaktif Dashboard** | Dokumentasi & API Reference 3-kolom langsung di sidebar Admin paling bawah (di bawah menu **Pengaturan**). | [`/admin/panduan`](./frontend/app/admin/panduan/page.tsx) |
@@ -63,13 +63,13 @@ Company_Profile_Marhas/
 |-- frontend/                    # Next.js 16.4.6 (App Router, React 19.3, Tailwind v4, shadcn/ui)
 |   |-- app/                     # 17 route publik + 12 route ruang kerja /admin/*
 |   |-- components/              # Komponen publik, AdminShell, AdminSelect, c-chart-21, UploadFields
-|   |-- lib/                     # api.ts, admin-context.tsx, settings-context.tsx, admin-docs-data.ts
+|   |-- lib/                     # api.ts, home-bundle.ts, admin-context.tsx, settings-context.tsx, admin-docs-data.ts
 |   |-- public/images/           # Brand logo adaptif, hero banner, foto guru, SVG mitra industri
 |   |-- next.config.ts           # cacheComponents, AVIF/WebP image optimization, Security Headers
 |   |-- railway.json             # Railpack deploy config (healthcheck "/")
 |   `-- README.md                # Dokumentasi teknis Frontend lengkap
 |-- backend/                     # NestJS 11 REST API + Prisma 6.6 + MySQL 8.0 + Sharp Media Engine
-|   |-- prisma/                  # schema.prisma (21 model, 13 enum), 7 migrasi, seed.ts
+|   |-- prisma/                  # schema.prisma (22 model, 13 enum), 8 migrasi, seed.ts
 |   |-- src/
 |   |   |-- common/              # Guards, AllExceptionsFilter, ResponseInterceptor, Audit, Cache, Sanitizer
 |   |   |-- config/              # env.validation.ts (gagal cepat jika secret/DB tidak valid)
@@ -112,7 +112,7 @@ flowchart LR
 | **Beranda Sekolah** | `/` | Hero SMK Pusat Keunggulan, sambutan Kepala Sekolah, highlight jurusan, pengumuman terbaru, prestasi, fasilitas, FAQ, testimoni, dan marquee mitra industri. |
 | **Visi, Misi & Profil** | `/visi-misi` | Landasan visi, misi, nilai kejuruan, dan profil resmi institusi. |
 | **Program Keahlian** | `/jurusan/pplg`, `/jurusan/teknik-mesin` | Kurikulum keahlian **PPLG** & **Teknik Pemesinan**, kaprog, kuota, kompetensi, prospek karier, alat/teknologi, dan galeri karya siswa. |
-| **Direktori Guru & Bagan** | `/guru-staf`, `/guru-staf/[slug]` | Direktori tenaga pendidik lengkap dengan **Bagan Struktur Organisasi Interaktif** berbasis `orgTier` & `reportsToId` plus halaman profil detail. |
+| **Direktori Guru & Bagan** | `/guru-staf`, `/guru-staf/[slug]` | Direktori tenaga pendidik lengkap dengan **Bagan Struktur Organisasi Interaktif** (`Ctrl + Scroll` di desktop & cubit 2 jari *pinch-to-zoom* di mobile) berbasis `orgTier` & `reportsToId` plus halaman profil detail. |
 | **Sarana & Kampus** | `/fasilitas` | Eksplorasi bengkel, lab komputer, dan fasilitas pendukung terbagi atas `KAMPUS_1` & `KAMPUS_2`. |
 | **Ekstrakurikuler & Galeri** | `/ekstrakurikuler`, `/galeri` | Daftar kegiatan siswa aktif, jadwal latihan, pembina, serta galeri foto dan video sekolah. |
 | **Prestasi Siswa** | `/prestasi`, `/prestasi/[slug]` | Etalase kejuaraan Kabupaten hingga Internasional lengkap dengan dokumen piagam PDF. |
@@ -121,9 +121,9 @@ flowchart LR
 | **Kontak & Pencarian Global** | `/kontak` + Search Modal | Formulir kotak masuk publik dengan anti-spam honeypot, info kontak/maps kampus, serta pencarian lintas modul & `sitemap.xml`. |
 
 ### 2. Ruang Kerja Admin (`/admin/*`)
-- **Dashboard Real-Time & Grafik Kesiapan Modul (`/admin`)**: KPI langsung dari query MySQL (`/admin/dashboard/stats`), tanpa angka statis, lengkap dengan grafik donat berpola **Kesiapan Modul Sekolah** (`c-chart-21`), logika rasio `publikasi + karier + profil` vs `perlu tindak lanjut`, analitik harian, lamaran BKK terbaru, pesan masuk terbaru, dan audit log.
+- **Dashboard Real-Time Cepat & Grafik Kesiapan Modul (`/admin`)**: KPI langsung dari query skalar tunggal MySQL (`/admin/dashboard/stats` ber-cache `15s` yang otomatis di-invalidasi setiap mutasi tulis), deduplikasi request di `AdminProvider` + prefetch bundel `/admin` saat login, grafik donat berpola **Kesiapan Modul Sekolah** (`c-chart-21`), analitik harian, lamaran BKK terbaru, pesan masuk terbaru, dan audit log.
 - **Pustaka Media Bergaya Google Drive (`/admin/pustaka`)**: File manager terpusat dengan pencarian cepat, filter folder dan tipe (`image` / `pdf`), pratinjau penuh, salin URL CDN, unggah baru, dan konfirmasi hapus. Tersambung ke `MediaPickerModal` pada setiap form editor.
-- **Dropdown Portal Modern (`AdminSelect`) & Konfirmasi Status Kritis**: Dropdown berbasis `createPortal` agar tidak terpotong tabel/card, serta integrasi dialog konfirmasi global (`confirmAction`) untuk aksi sensitif seperti mengubah status lamaran menjadi `ACCEPTED`/`REJECTED` atau menghapus data permanen.
+- **Dropdown Portal Modern (`AdminSelect`) & Proteksi Konfirmasi Aksi Admin**: Dropdown berbasis `createPortal` agar tidak terpotong tabel/card, serta integrasi dialog konfirmasi global (`confirmAction`) pada **Logout sesi**, perubahan seluruh status pelamar BKK, penyimpanan pengaturan live sekolah, pembaruan kurikulum jurusan, ganti kata sandi, pin/arsip pengumuman & berita, penghapusan data, hingga proteksi klik luar pada formulir yang belum disimpan (`AdminModal` `confirmClose`).
 - **Pesan Error Dua Lapisan (`AllExceptionsFilter` + `extractErrorDisplay`)**: Pengguna melihat kalimat bahasa Indonesia yang sopan (`userMessage`), sementara admin/teknisi melihat detail teknis terstruktur (`errorCode | HTTP Status | requestId | technicalMessage`) langsung pada toast error.
 - **Pintasan Produktivitas (`AdminShell`)**: Tekan `Ctrl+K` / `Cmd+K` untuk membuka Command Palette perpindahan modul cepat, atau `Esc` untuk menutup modal/konfirmasi.
 - **Panduan & API Reference Terpadu (`/admin/panduan`)**: Ditempatkan di sidebar paling bawah (di bawah **Pengaturan**) dengan tata letak 3 kolom (Sidebar navigasi, Konten + tombol **Salin Halaman `.md`** & **Salin Kode**, dan Panel *Di halaman ini*).

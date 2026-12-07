@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { publicFetch, resolveMediaUrl } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { resolveMediaUrl } from "@/lib/api";
+import { fetchHomeBundle } from "@/lib/home-bundle";
 
 type Partner = {
   name: string;
@@ -34,18 +35,21 @@ const ROW_TWO_FALLBACK: Partner[] = [
 function MarqueeRow({
   items,
   slow = false,
+  running = true,
 }: {
   items: Partner[];
   slow?: boolean;
+  running?: boolean;
 }) {
   const half = [...items, ...items];
   const track = [...half, ...half];
 
   return (
     <div
+      style={{ animationPlayState: running ? "running" : "paused" }}
       className={`flex w-max items-center gap-5 py-2 sm:gap-7 ${
         slow ? "animate-marquee-rtl-slow" : "animate-marquee-rtl"
-      }`}
+      } ${running ? "will-change-transform" : ""}`}
     >
       {track.map((partner, idx) => (
         <div
@@ -55,6 +59,7 @@ function MarqueeRow({
           <img
             src={resolveMediaUrl(partner.logo)}
             alt={`Logo ${partner.name}`}
+            loading="lazy"
             decoding="async"
             className={
               partner.isWordmark
@@ -74,19 +79,29 @@ function MarqueeRow({
 }
 
 export default function PartnersMarqueeSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [inView, setInView] = useState(false);
   const [rowOne, setRowOne] = useState<Partner[]>(ROW_ONE_FALLBACK);
   const [rowTwo, setRowTwo] = useState<Partner[]>(ROW_TWO_FALLBACK);
 
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      const id = window.requestAnimationFrame(() => setInView(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
+      { rootMargin: "160px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    void publicFetch<
-      Array<{
-        name: string;
-        logoUrl: string;
-        isWordmark: boolean;
-        marqueeRow: number;
-      }>
-    >("/public/partners").then((data) => {
+    void fetchHomeBundle().then((bundle) => {
+      const data = bundle?.partners;
       if (!active || !data || data.length === 0) return;
       const r1 = data
         .filter((p) => p.marqueeRow !== 2)
@@ -112,6 +127,7 @@ export default function PartnersMarqueeSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="bkk"
       className="cv-auto overflow-hidden bg-white py-16 text-[#0d261c] sm:py-20 lg:py-24"
     >
@@ -138,8 +154,8 @@ export default function PartnersMarqueeSection() {
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-white to-transparent sm:w-36"
         />
 
-        <MarqueeRow items={rowOne} />
-        <MarqueeRow items={rowTwo} slow />
+        <MarqueeRow items={rowOne} running={inView} />
+        <MarqueeRow items={rowTwo} slow running={inView} />
       </div>
 
       <div className="mt-10 flex justify-center px-6">

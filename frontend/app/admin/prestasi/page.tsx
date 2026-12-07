@@ -343,6 +343,7 @@ export default function AdminAchievementsPage() {
       <AdminModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        confirmClose={Boolean(title.trim() || rankTitle.trim() || description.trim())}
         title={editing ? "Edit Prestasi" : "Prestasi Baru"}
       >
         <form onSubmit={(e) => void handleSave(e)} className="space-y-3.5">

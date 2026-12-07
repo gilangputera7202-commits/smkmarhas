@@ -67,12 +67,12 @@ export default function ProgramsShowcaseSection() {
             <Link
               key={program.code}
               href={program.href}
-              prefetch={false}
               className="group/item relative block h-[300px] overflow-hidden focus:outline-none sm:h-[360px] md:h-full"
             >
               <img
                 src={program.image}
                 alt={program.alt}
+                loading="lazy"
                 decoding="async"
                 className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover/item:scale-105 group-focus-visible/item:scale-105"
               />

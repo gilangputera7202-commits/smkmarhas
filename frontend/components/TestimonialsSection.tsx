@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon } from "@/components/Navbar";
-import { publicFetch, resolveMediaUrl } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/api";
+import { fetchHomeBundle } from "@/lib/home-bundle";
 
 type Story = {
   id: string;
@@ -129,21 +130,13 @@ export default function TestimonialsSection() {
   const [inView, setInView] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
+  const mobileScrollRafRef = useRef<number>(0);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    void publicFetch<
-      Array<{
-        id: string;
-        headline: string;
-        quote: string;
-        authorName: string;
-        authorRole: string;
-        imageUrl: string;
-        imageBg: string;
-      }>
-    >("/public/testimonials").then((data) => {
+    void fetchHomeBundle().then((bundle) => {
+      const data = bundle?.testimonials;
       if (mounted && data && data.length >= 3) {
         setStories(
           data.map((d) => ({
@@ -160,6 +153,9 @@ export default function TestimonialsSection() {
     });
     return () => {
       mounted = false;
+      if (mobileScrollRafRef.current) {
+        window.cancelAnimationFrame(mobileScrollRafRef.current);
+      }
     };
   }, []);
 
@@ -192,13 +188,17 @@ export default function TestimonialsSection() {
   }, [paused, inView, count]);
 
   const handleMobileScroll = () => {
-    const el = mobileTrackRef.current;
-    if (!el) return;
-    const cardWidth = el.firstElementChild?.clientWidth ?? 300;
-    const idx = Math.round(el.scrollLeft / (cardWidth + 16));
-    if (idx >= 0 && idx < count && idx !== safeActive) {
-      setActive(idx);
-    }
+    if (mobileScrollRafRef.current) return;
+    mobileScrollRafRef.current = window.requestAnimationFrame(() => {
+      mobileScrollRafRef.current = 0;
+      const el = mobileTrackRef.current;
+      if (!el) return;
+      const cardWidth = el.firstElementChild?.clientWidth ?? 300;
+      const idx = Math.round(el.scrollLeft / (cardWidth + 16));
+      if (idx >= 0 && idx < count) {
+        setActive((prev) => (prev % count === idx ? prev : idx));
+      }
+    });
   };
 
   const scrollMobileTo = (idx: number) => {

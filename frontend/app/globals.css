@@ -109,17 +109,14 @@ body {
 
 .animate-marquee-rtl {
   animation: marquee-rtl 34s linear infinite;
-  will-change: transform;
 }
 
 .animate-marquee-rtl-slow {
   animation: marquee-rtl 42s linear infinite;
-  will-change: transform;
 }
 
 .animate-marquee-rtl-ultra-slow {
   animation: marquee-rtl 85s linear infinite;
-  will-change: transform;
 }
 
 .animate-marquee-rtl:hover,

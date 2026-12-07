@@ -17,18 +17,20 @@ Dokumen ini adalah **memori arsitektur menyeluruh** proyek monorepo **SMK Marhas
 ## 2. Invarian & Aturan Permanen Proyek (Wajib Dipatuhi)
 
 1. **Bebas Em-Dash (`\u2014`)**: Seluruh teks antarmuka, seed database, respons backend, dan dokumentasi `.md` dilarang memakai *em-dash*.
-2. **Real-Time Dashboard Tanpa Mockup/Bintang AI**: Halaman `/admin` membaca data riil MySQL dari `GET /api/v1/admin/dashboard/stats` dan memvisualisasikan kesiapan modul sekolah memakai komponen donat berpola `frontend/components/ui/c-chart-21.tsx` (`Pattern`), dimuat dinamis (`ssr: false`) dengan fallback `Skeleton`.
-3. **Konfirmasi Wajib (`confirmAction`)**: Perubahan status penting (seperti pelamar BKK menjadi `ACCEPTED` / `REJECTED`) serta seluruh aksi hapus wajib memakai modal konfirmasi global `confirmAction(...)` dari `AdminContext` (`frontend/lib/admin-context.tsx`), bukan dialog bawaan browser.
+2. **Real-Time Dashboard Cepat Tanpa Mockup/Bintang AI**: Halaman `/admin` membaca data riil MySQL dari `GET /api/v1/admin/dashboard/stats` (menggabungkan 23 metrik skalar dalam 1 query SQL cepat ber-cache `15s` yang otomatis di-invalidasi saat mutasi tulis, ditambah deduplikasi `fetchDashboardStats` di `AdminProvider` & `router.prefetch("/admin")` di halaman login) serta memvisualisasikan kesiapan modul memakai `frontend/components/ui/c-chart-21.tsx` (`Pattern`).
+3. **Konfirmasi Wajib (`confirmAction` & `AdminModal` `confirmClose`)**: Logout sesi admin, perubahan status pelamar BKK, penyimpanan pengaturan live sekolah, pembaruan kurikulum jurusan, ganti kata sandi, pin/arsip pengumuman & berita, seluruh aksi hapus, serta penutupan formulir editor yang memiliki ketikan belum tersimpan wajib memakai modal konfirmasi global `confirmAction(...)` dari `AdminContext` (`frontend/lib/admin-context.tsx`), bukan dialog bawaan browser.
 4. **Combobox Modern Berbasis Portal (`AdminSelect` & `EditorialSelect`)**: Dropdown dirender menggunakan `createPortal(..., document.body)` agar tidak pernah terpotong `overflow-hidden` tabel atau kartu, mendukung indikator warna `tone`, pencarian `searchable`, dan navigasi keyboard.
 5. **Pustaka Media Seperti Google Drive (`/admin/pustaka`)**: Seluruh foto WebP dan PDF yang diunggah tersimpan di tabel `media_assets` dan dapat dipanggil kembali kapan saja lewat halaman `/admin/pustaka` maupun `MediaPickerModal` pada setiap form editor.
 6. **Upload Dokumentasi `.md` & OpenAPI Schema**: Backend menyediakan modul `DocsModule` (`/api/v1/docs/openapi.json` & `/api/v1/admin/docs/*`) untuk melayani spesifikasi OpenAPI 3.1 penuh sekaligus menerima unggahan berkas dokumentasi `.md` / `.json` agar langsung tampil di `/admin/panduan`.
 7. **Dual-Audience Error Handling**:
    - `AllExceptionsFilter` (`backend/src/common/filters/all-exceptions.filter.ts`) menerjemahkan validasi `class-validator` & kode Prisma (`P2002`, `P2003`, `P2025`, `P2000`) ke kalimat Bahasa Indonesia yang ramah di field `userMessage`, sekaligus menyertakan `errorCode`, `requestId` (`ERR-XXXXXXXX`), `technicalMessage`, `errors`, dan `details`.
    - `extractErrorDisplay()` (`frontend/lib/api.ts`) menampilkan `userMessage` untuk pengunjung publik dan menambahkan baris diagnostik teknis pada toast admin.
-8. **Optimasi Performa Anti-Lag**:
+8. **Optimasi Performa Anti-Lag (Desktop & Mobile)**:
    - Indeks komposit MySQL pada seluruh tabel berfrekuensi baca tinggi (migrasi `20261206142000_performance_indexes` & `20261206180000_api_doc_documents`).
-   - Cache in-memory `AppCacheService` (`60 detik`) pada `GET /api/v1/public/home` yang otomatis di-invalidasi setiap ada operasi tulis admin (`afterWrite`).
-   - Lazy loading (`next/dynamic`) dan komponen `Skeleton` (`frontend/components/ui/skeleton.tsx`).
+   - Cache in-memory `AppCacheService` (`60 detik` untuk `public:*`, `15 detik` untuk `admin:dashboard:stats`) yang otomatis di-invalidasi pada setiap operasi tulis admin (`afterWrite`), pengiriman pesan kontak, maupun lamaran BKK baru.
+   - Deduplikasi bundle beranda `frontend/lib/home-bundle.ts` sehingga halaman `/` di mobile hanya menembak 1 request `GET /public/home`, penundaan `page_views` via `requestIdleCallback`, throttling `ResizeObserver` & swipe via `requestAnimationFrame`, `loading="lazy"` pada gambar di bawah lipatan layar, jeda otomatis marquee saat di luar layar, serta mode *auto-sleep* fisika Verlet pada `LanyardBadge` saat kartu diam.
+   - Navigasi halaman instan (`scroll-behavior: auto` di `globals.css`) serta dukungan **cubit 2 jari (*pinch-to-zoom*) + geser** di perangkat mobile pada bagan struktur organisasi (`ManagementOrgTree.tsx`).
+   - Hash kata sandi memakai `argon2id` penuh, sedangkan refresh token acak 320-bit memakai `sha256` waktu-konstan (`timingSafeEqual` dengan fallback kompatibilitas `$argon2`) + eksekusi tulis sesi/audit paralel (`Promise.all`) agar login admin tetap instan di VM shared CPU.
    - Konversi otomatis seluruh gambar upload ke `WebP` (lebar maks `1920px`, kualitas `84`) via `sharp` dengan header HTTP cache `365 hari immutable`.
 
 ---
@@ -112,7 +114,7 @@ Navigasi sidebar & `Ctrl+K` di `AdminShell.tsx` (`NAV_ITEMS`) dipisahkan per **5
 
 ### 5.1 Daftar 22 Model (Tabel MySQL)
 1. `User` (`users`): Akun admin, role, status aktif, `failedLoginCount`, `lockedUntil`.
-2. `AdminSession` (`admin_sessions`): Hash refresh token Argon2id per perangkat, IP, User-Agent, `expiresAt`, `revokedAt`.
+2. `AdminSession` (`admin_sessions`): Hash refresh token (`sha256` waktu-konstan untuk sesi baru + kompatibilitas mundur `$argon2id`) per perangkat, IP, User-Agent, `expiresAt`, `revokedAt`.
 3. `AuditLog` (`audit_logs`): Pencatatan seluruh aksi sensitif & mutasi CMS.
 4. `MediaAsset` (`media_assets`): Katalog berkas WebP & PDF beserta dimensi, byte size, dan folder.
 5. `ApiDocDocument` (`api_doc_documents`): Katalog dokumentasi teknis `.md` & skema OpenAPI yang diunggah lewat backend.

@@ -460,6 +460,7 @@ export default function AdminInteractionsPage() {
       <AdminModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        confirmClose={Boolean(f1.trim() || f2.trim())}
         title={editId ? "Edit Data" : "Tambah Data"}
       >
         <form onSubmit={(e) => void handleSave(e)} className="space-y-3.5">

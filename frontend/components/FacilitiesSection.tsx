@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
+import { fetchHomeBundle } from "@/lib/home-bundle";
 
 type FacilityItem = {
   id: string;
@@ -89,15 +90,19 @@ export default function FacilitiesSection({
 
   useEffect(() => {
     let active = true;
-    void publicFetch<
-      Array<{
-        id: string;
-        title: string;
-        category: string;
-        description: string;
-        imageUrl: string;
-      }>
-    >("/public/facilities").then((data) => {
+    const load = showViewMore
+      ? fetchHomeBundle().then((b) => b?.facilities ?? null)
+      : publicFetch<
+          Array<{
+            id: string;
+            title: string;
+            category: string;
+            description: string;
+            imageUrl: string;
+          }>
+        >("/public/facilities");
+
+    void load.then((data) => {
       if (active && data && data.length > 0) {
         setItems(
           data.slice(0, 8).map((f) => ({
@@ -113,7 +118,7 @@ export default function FacilitiesSection({
     return () => {
       active = false;
     };
-  }, []);
+  }, [showViewMore]);
 
   const handlePrev = () => {
     setActiveIndex((prev) =>
@@ -176,6 +181,7 @@ export default function FacilitiesSection({
             <img
               src="/images/model-left.webp"
               alt="Siswi SMK Marhas Margahayu"
+              loading="lazy"
               decoding="async"
               className="relative z-10 h-[370px] w-auto object-contain object-bottom drop-shadow-[0_16px_28px_rgba(15,23,42,0.14)] 2xl:h-[440px]"
             />
@@ -192,6 +198,7 @@ export default function FacilitiesSection({
             <img
               src="/images/model-right.webp"
               alt="Siswi SMK Marhas Margahayu"
+              loading="lazy"
               decoding="async"
               className="relative z-10 h-[370px] w-auto object-contain object-bottom drop-shadow-[0_16px_28px_rgba(15,23,42,0.14)] 2xl:h-[440px]"
             />
@@ -227,6 +234,7 @@ export default function FacilitiesSection({
                   <img
                     src={item.image}
                     alt={item.title}
+                    loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105 sm:absolute sm:inset-0"
                   />

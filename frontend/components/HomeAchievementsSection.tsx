@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { publicFetch, resolveMediaUrl } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/api";
+import { fetchHomeBundle } from "@/lib/home-bundle";
 
 export interface PublicAchievement {
   id: string;
@@ -84,13 +85,12 @@ export default function HomeAchievementsSection() {
 
   useEffect(() => {
     let mounted = true;
-    void publicFetch<PublicAchievement[]>("/public/achievements").then(
-      (data) => {
-        if (mounted && data && data.length > 0) {
-          setItems(data.slice(0, 3));
-        }
-      },
-    );
+    void fetchHomeBundle().then((bundle) => {
+      const data = bundle?.featuredAchievements;
+      if (mounted && data && data.length > 0) {
+        setItems(data.slice(0, 3));
+      }
+    });
     return () => {
       mounted = false;
     };
@@ -142,6 +142,7 @@ export default function HomeAchievementsSection() {
                     <img
                       src={resolveMediaUrl(item.imageUrl)}
                       alt={item.title}
+                      loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />

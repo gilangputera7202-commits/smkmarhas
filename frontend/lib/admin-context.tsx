@@ -57,7 +57,8 @@ interface AdminContextValue {
   toggleTheme: () => void;
   setDarkTheme: (next: boolean) => void;
   badges: QuickBadges;
-  refreshBadges: () => Promise<void>;
+  refreshBadges: (force?: boolean) => Promise<void>;
+  fetchDashboardStats: <T = unknown>(force?: boolean) => Promise<T>;
   login: (
     email: string,
     password: string,
@@ -100,6 +101,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const tokenRef = useRef<string | null>(null);
   const confirmQueueRef = useRef<ActiveConfirmState | null>(null);
+  const statsCacheRef = useRef<{ data: unknown; expiresAt: number } | null>(
+    null,
+  );
+  const statsInFlightRef = useRef<Promise<unknown> | null>(null);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -292,25 +297,68 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
+      const method = (options?.method || "GET").toUpperCase();
+      if (method !== "GET") {
+        statsCacheRef.current = null;
+      }
+
       return json.data;
     },
     [tryRefreshSession],
   );
 
-  const refreshBadges = useCallback(async () => {
-    if (!tokenRef.current) return;
-    try {
-      const stats = await adminRequest<{
+  const fetchDashboardStats = useCallback(
+    async <T = unknown,>(force = false): Promise<T> => {
+      const now = Date.now();
+      if (
+        !force &&
+        statsCacheRef.current &&
+        statsCacheRef.current.expiresAt > now
+      ) {
+        return statsCacheRef.current.data as T;
+      }
+
+      if (!force && statsInFlightRef.current) {
+        return statsInFlightRef.current as Promise<T>;
+      }
+
+      const req = adminRequest<{
         kpis: { unreadInquiriesCount: number; newApplicationsCount: number };
-      }>("/admin/dashboard/stats");
-      setBadges({
-        unreadInquiries: stats.kpis.unreadInquiriesCount,
-        newApplications: stats.kpis.newApplicationsCount,
-      });
-    } catch {
-      // ignore background badge refresh error
-    }
-  }, [adminRequest]);
+      }>("/admin/dashboard/stats")
+        .then((data) => {
+          statsCacheRef.current = {
+            data,
+            expiresAt: Date.now() + 10_000,
+          };
+          if (data?.kpis) {
+            setBadges({
+              unreadInquiries: data.kpis.unreadInquiriesCount,
+              newApplications: data.kpis.newApplicationsCount,
+            });
+          }
+          return data;
+        })
+        .finally(() => {
+          statsInFlightRef.current = null;
+        });
+
+      statsInFlightRef.current = req;
+      return req as Promise<T>;
+    },
+    [adminRequest],
+  );
+
+  const refreshBadges = useCallback(
+    async (force = false) => {
+      if (!tokenRef.current) return;
+      try {
+        await fetchDashboardStats(force);
+      } catch {
+        // ignore background badge refresh error
+      }
+    },
+    [fetchDashboardStats],
+  );
 
   // Bootstrap theme & session asynchronously
   useEffect(() => {
@@ -443,6 +491,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       // ignore
     } finally {
       tokenRef.current = null;
+      statsCacheRef.current = null;
+      statsInFlightRef.current = null;
       setAccessToken(null);
       setUser(null);
       try {
@@ -463,6 +513,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       setDarkTheme,
       badges,
       refreshBadges,
+      fetchDashboardStats,
       login,
       logout,
       adminRequest,
@@ -483,6 +534,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       setDarkTheme,
       badges,
       refreshBadges,
+      fetchDashboardStats,
       login,
       logout,
       adminRequest,

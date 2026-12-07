@@ -135,10 +135,10 @@ Akun default yang terbentuk oleh `backend/prisma/seed.ts` (segera ubah password 
 
 | Email | Role | Password Default Seed |
 | --- | --- | --- |
-| `admin@smkmarhas.sch.id` | `SUPERADMIN` | Mengikuti `INITIAL_ADMIN_PASSWORD` (atau `MarhasUnggul#2027!`) |
-| `humas@smkmarhas.sch.id` | `ADMIN_HUMAS` | `HumasMarhas#2027!` |
-| `bkk@smkmarhas.sch.id` | `OPERATOR_BKK` | `BkkMarhas#2027!` |
-| `spmb@smkmarhas.sch.id` | `SPMB_PANITIA` | `SpmbMarhas#2027!` |
+| `admin@smkmarhas.sch.id` | `SUPER_ADMIN` | Mengikuti `INITIAL_ADMIN_PASSWORD` (atau `MarhasUnggul#2027!`) |
+| `humas@smkmarhas.sch.id` | `HUMAS_EDITOR` | `MarhasHumas#2027!` |
+| `bkk@smkmarhas.sch.id` | `BKK_OFFICER` | `MarhasBkk#2027!` |
+| `spmb@smkmarhas.sch.id` | `SPMB_PANITIA` | `MarhasSpmb#2027!` |
 
 > **Peringatan Produksi:** Jangan pernah menjalankan `prisma migrate reset` atau `prisma db push --accept-data-loss` pada database produksi Railway karena akan menghapus seluruh data CMS dan pelamar BKK.
 

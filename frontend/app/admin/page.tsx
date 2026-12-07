@@ -119,7 +119,7 @@ function buildSmoothSvgPath(points: Array<{ x: number; y: number }>): string {
 }
 
 export default function AdminOverviewPage() {
-  const { adminRequest, isDark, refreshBadges, showErrorToast } = useAdmin();
+  const { fetchDashboardStats, isDark, showErrorToast } = useAdmin();
   const [stats, setStats] = useState<DashboardStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<{
@@ -128,26 +128,26 @@ export default function AdminOverviewPage() {
   } | null>(null);
   const [chartMode, setChartMode] = useState<"traffic" | "modules">("traffic");
 
-  const loadStats = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const data = await adminRequest<DashboardStatsResponse>(
-        "/admin/dashboard/stats",
-      );
-      setStats(data);
-      await refreshBadges();
-    } catch (err) {
-      const display = extractErrorDisplay(
-        err,
-        "Gagal memuat ringkasan data dashboard dari server.",
-      );
-      setLoadError(display);
-      showErrorToast(err, "Gagal memuat statistik dashboard.");
-    } finally {
-      setLoading(false);
-    }
-  }, [adminRequest, refreshBadges, showErrorToast]);
+  const loadStats = useCallback(
+    async (force = false) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const data = await fetchDashboardStats<DashboardStatsResponse>(force);
+        setStats(data);
+      } catch (err) {
+        const display = extractErrorDisplay(
+          err,
+          "Gagal memuat ringkasan data dashboard dari server.",
+        );
+        setLoadError(display);
+        showErrorToast(err, "Gagal memuat statistik dashboard.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fetchDashboardStats, showErrorToast],
+  );
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
@@ -349,7 +349,7 @@ export default function AdminOverviewPage() {
           </div>
           <button
             type="button"
-            onClick={() => void loadStats()}
+            onClick={() => void loadStats(true)}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700"
           >
             <RefreshCw className="h-3.5 w-3.5" />

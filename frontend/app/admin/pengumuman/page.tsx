@@ -128,6 +128,17 @@ export default function AdminAnnouncementsPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    if (editing && editing.status === "PUBLISHED" && status === "ARCHIVED") {
+      const ok = await confirmAction({
+        badgeText: "Arsipkan Pengumuman",
+        title: `Arsipkan pengumuman "${title}"?`,
+        description:
+          "Pengumuman ini tidak akan tampil lagi di halaman publik hingga statusnya diubah kembali ke PUBLISHED.",
+        confirmLabel: "Ya, Arsipkan",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -169,12 +180,25 @@ export default function AdminAnnouncementsPage() {
   };
 
   const togglePin = async (item: AnnouncementItem) => {
+    const nextPinned = !item.isPinned;
+    const ok = await confirmAction({
+      badgeText: nextPinned ? "Sematkan Edaran" : "Lepas Sematan",
+      title: nextPinned
+        ? `Sematkan "${item.title}" ke bagian atas?`
+        : `Lepas sematan "${item.title}" dari bagian atas?`,
+      description: nextPinned
+        ? "Pengumuman ini akan diprioritaskan tampil di bagian atas daftar pengumuman resmi."
+        : "Pengumuman akan kembali mengikuti urutan tanggal terbit normal.",
+      confirmLabel: nextPinned ? "Ya, Sematkan" : "Lepas Sematan",
+      tone: nextPinned ? "info" : "warning",
+    });
+    if (!ok) return;
     try {
       await adminRequest(`/admin/announcements/${item.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ isPinned: !item.isPinned }),
+        body: JSON.stringify({ isPinned: nextPinned }),
       });
-      showToast(!item.isPinned ? "Disematkan di Beranda." : "Sematan dilepas.");
+      showToast(nextPinned ? "Disematkan di Beranda." : "Sematan dilepas.");
       await fetchItems();
     } catch (err) {
       showToast(
@@ -393,6 +417,7 @@ export default function AdminAnnouncementsPage() {
       <AdminModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        confirmClose={Boolean(title.trim() || summary.trim() || content.trim())}
         title={editing ? "Edit Pengumuman" : "Pengumuman Baru"}
         subtitle="Tampil otomatis di halaman Pengumuman dan Beranda"
       >

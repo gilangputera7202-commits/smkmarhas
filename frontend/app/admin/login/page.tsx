@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useAdmin } from "@/lib/admin-context";
 
 function StepItem({
@@ -58,6 +58,11 @@ export default function AdminLoginPage() {
     type: "error" | "success";
     text: string;
   } | null>(null);
+
+  // Warm the /admin workspace bundle while operator types credentials so post-login navigation is instantaneous
+  useEffect(() => {
+    router.prefetch("/admin");
+  }, [router]);
 
   const activePhase = submitting
     ? 3

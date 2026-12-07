@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import JsonLd from "@/components/JsonLd";
-import { publicFetch } from "@/lib/api";
+import { fetchHomeBundle } from "@/lib/home-bundle";
 
 type FaqItem = {
   question: string;
@@ -50,7 +50,8 @@ export default function FaqSection() {
 
   useEffect(() => {
     let active = true;
-    void publicFetch<FaqItem[]>("/public/faqs").then((data) => {
+    void fetchHomeBundle().then((bundle) => {
+      const data = bundle?.faqs;
       if (active && data && data.length > 0) {
         setFaqs(data);
       }

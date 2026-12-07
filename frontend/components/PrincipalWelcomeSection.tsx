@@ -57,8 +57,9 @@ export default function PrincipalWelcomeSection() {
             <img
               src="/images/kepsek-cutout.webp"
               alt="Hj. Siti Maryam, S.H., M.M. - Kepala SMK Marhas Margahayu"
+              loading="lazy"
               decoding="async"
-              className="h-[350px] w-auto object-contain object-bottom drop-shadow-md sm:h-[430px] sm:drop-shadow-[0_14px_24px_rgba(15,23,42,0.14)] lg:h-[520px] xl:h-[560px]"
+              className="h-[350px] w-auto object-contain object-bottom sm:h-[430px] sm:drop-shadow-[0_14px_24px_rgba(15,23,42,0.14)] lg:h-[520px] xl:h-[560px]"
             />
             {/* Soft dark gradient base under the portrait for crisp name legibility */}
             <div

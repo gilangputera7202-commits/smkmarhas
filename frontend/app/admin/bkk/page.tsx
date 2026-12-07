@@ -302,6 +302,17 @@ export default function AdminBkkPage() {
 
   const handleSaveJob = async (e: FormEvent) => {
     e.preventDefault();
+    if (editingJob && editingJob.status === "OPEN" && status === "CLOSED") {
+      const ok = await confirmAction({
+        badgeText: "Tutup Lowongan BKK",
+        title: `Tutup pendaftaran lowongan "${title}"?`,
+        description:
+          "Pelamar publik tidak dapat lagi mengirim CV ke lowongan ini setelah statusnya ditutup.",
+        confirmLabel: "Ya, Tutup Lowongan",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -382,25 +393,19 @@ export default function AdminBkkPage() {
     nextStatus: ApplicationStatus,
   ) => {
     if (nextStatus === app.status) return;
-    const isCritical =
-      IMPORTANT_APP_STATUSES.includes(nextStatus) ||
-      IMPORTANT_APP_STATUSES.includes(app.status);
-
-    if (isCritical) {
-      const ok = await confirmAction({
-        badgeText: "Verifikasi Status Seleksi",
-        title: `Ubah status "${app.applicantName}" ke ${nextStatus}?`,
-        description: `Status lamaran ${app.trackingCode ? `(${app.trackingCode}) ` : ""}pada posisi ${app.job.title} - ${app.job.companyName} akan diperbarui dari ${app.status} menjadi ${nextStatus}. Status terbaru akan terlihat oleh kandidat di halaman cek lamaran.`,
-        confirmLabel: `Tetapkan ${nextStatus}`,
-        tone:
-          nextStatus === "REJECTED"
-            ? "danger"
-            : nextStatus === "ACCEPTED"
-              ? "info"
-              : "warning",
-      });
-      if (!ok) return;
-    }
+    const ok = await confirmAction({
+      badgeText: "Verifikasi Status Seleksi",
+      title: `Ubah status "${app.applicantName}" ke ${nextStatus}?`,
+      description: `Status lamaran ${app.trackingCode ? `(${app.trackingCode}) ` : ""}pada posisi ${app.job.title} - ${app.job.companyName} akan diperbarui dari ${app.status} menjadi ${nextStatus}. Status terbaru akan terlihat oleh kandidat di halaman cek lamaran.`,
+      confirmLabel: `Tetapkan ${nextStatus}`,
+      tone:
+        nextStatus === "REJECTED"
+          ? "danger"
+          : nextStatus === "ACCEPTED" || nextStatus === "INTERVIEW"
+            ? "info"
+            : "warning",
+    });
+    if (!ok) return;
 
     try {
       await adminRequest(`/admin/bkk-applications/${app.id}`, {
@@ -801,6 +806,11 @@ export default function AdminBkkPage() {
       <AdminModal
         open={Boolean(noteModalApp)}
         onClose={() => setNoteModalApp(null)}
+        confirmClose={
+          Boolean(noteModalApp) &&
+          (noteDraft !== (noteModalApp?.adminNotes || "") ||
+            noteStatusDraft !== noteModalApp?.status)
+        }
         title={`Catatan Seleksi · ${noteModalApp?.applicantName || ""}`}
         subtitle="Catatan ini dapat dilihat langsung oleh alumni saat mengecek status lamaran menggunakan kode pelacakan."
       >
@@ -861,6 +871,7 @@ export default function AdminBkkPage() {
       <AdminModal
         open={jobModal}
         onClose={() => setJobModal(false)}
+        confirmClose={Boolean(title.trim() || companyName.trim() || summary.trim())}
         title={editingJob ? "Edit Lowongan BKK" : "Buka Lowongan Baru"}
       >
         <form onSubmit={(e) => void handleSaveJob(e)} className="space-y-3.5">

@@ -206,6 +206,16 @@ export default function AdminSettingsPage() {
   }, [loadData]);
 
   const saveSettingRow = async (row: SettingRow) => {
+    const labelTitle = SETTING_GROUP_META[row.key]?.title || row.key;
+    const ok = await confirmAction({
+      badgeText: "Konfirmasi Pengaturan Live",
+      title: `Simpan perubahan pada "${labelTitle}"?`,
+      description:
+        "Perubahan konfigurasi ini akan langsung diterapkan ke seluruh halaman website publik SMK Marhas.",
+      confirmLabel: "Simpan Pengaturan",
+      tone: "info",
+    });
+    if (!ok) return;
     try {
       await adminRequest(`/admin/settings/${row.key}`, {
         method: "PUT",
@@ -214,7 +224,6 @@ export default function AdminSettingsPage() {
           description: row.description || undefined,
         }),
       });
-      const labelTitle = SETTING_GROUP_META[row.key]?.title || row.key;
       showToast(`Pengaturan "${labelTitle}" berhasil disimpan.`);
     } catch (err) {
       showToast(
@@ -240,6 +249,15 @@ export default function AdminSettingsPage() {
 
   const handlePasswordChange = async (e: FormEvent) => {
     e.preventDefault();
+    const ok = await confirmAction({
+      badgeText: "Keamanan Akun",
+      title: "Perbarui kata sandi akun Anda sekarang?",
+      description:
+        "Pastikan Anda mencatat kata sandi baru tersebut untuk proses login berikutnya.",
+      confirmLabel: "Ya, Ubah Kata Sandi",
+      tone: "warning",
+    });
+    if (!ok) return;
     setChangingPass(true);
     try {
       await adminRequest("/auth/password", {

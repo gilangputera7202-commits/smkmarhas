@@ -148,6 +148,7 @@ export default function AdminShell({
     toasts,
     dismissToast,
     confirmDialog,
+    confirmAction,
     resolveConfirm,
   } = useAdmin();
 
@@ -209,13 +210,17 @@ export default function AdminShell({
         setCmdOpen((prev) => !prev);
       }
       if (e.key === "Escape") {
+        if (confirmDialog) {
+          e.stopImmediatePropagation();
+          resolveConfirm(false);
+          return;
+        }
         setCmdOpen(false);
-        resolveConfirm(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [resolveConfirm]);
+  }, [confirmDialog, resolveConfirm]);
 
   const visibleNavItems = useMemo(() => {
     if (!user) return NAV_ITEMS;
@@ -296,6 +301,18 @@ export default function AdminShell({
   const totalAlerts = badges.unreadInquiries + badges.newApplications;
 
   const handleLogout = async () => {
+    const accepted = await confirmAction({
+      badgeText: "Konfirmasi Keluar",
+      title: "Keluar dari sesi Portal Admin?",
+      description:
+        "Sesi aktif Anda di perangkat ini akan diakhiri. Pastikan seluruh perubahan konten telah disimpan sebelum keluar.",
+      confirmLabel: "Ya, Keluar Sesi",
+      cancelLabel: "Tetap di Portal",
+      tone: "warning",
+    });
+    if (!accepted) return;
+    setMobileOpen(false);
+    setCmdOpen(false);
     await logout();
     router.replace("/admin/login");
   };

@@ -147,7 +147,7 @@ export function LanyardBadge({
     const segs = 13;
     const dt = 1 / 120;
     const gravity = 2300;
-    const iterations = 16;
+    let iterations = window.innerWidth < 768 ? 10 : 16;
 
     let pts: Point[] = [];
     let constraints: Constraint[] = [];
@@ -195,7 +195,9 @@ export function LanyardBadge({
     };
 
     const rebuild = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isCompact = window.innerWidth < 768;
+      dpr = Math.min(window.devicePixelRatio || 1, isCompact ? 1.35 : 2);
+      iterations = isCompact ? 10 : 16;
       viewW = Math.max(1, container.clientWidth);
       viewH = Math.max(1, container.clientHeight);
       canvas.width = Math.round(viewW * dpr);
@@ -340,11 +342,23 @@ export function LanyardBadge({
       return [e.clientX - r.left, e.clientY - r.top] as const;
     };
 
+    let rafId = 0;
+    let acc = 0;
+    let prevNow = performance.now();
+    let elapsed = 0;
+
+    const wakeLoop = () => {
+      if (!inViewport || rafId || document.hidden) return;
+      prevNow = performance.now();
+      rafId = requestAnimationFrame(loop);
+    };
+
     const doFlip = () => {
       targetSpin = targetSpin === 0 ? Math.PI : 0;
       const nextFlip = targetSpin !== 0;
       flippedRef.current = nextFlip;
       setFlipped(nextFlip);
+      wakeLoop();
     };
     flipTriggerRef.current = doFlip;
 
@@ -365,6 +379,7 @@ export function LanyardBadge({
       pts[hookIdx].w = 0;
       cardEl.setPointerCapture(e.pointerId);
       cardEl.style.cursor = "grabbing";
+      wakeLoop();
     };
 
     const onMove = (e: PointerEvent) => {
@@ -388,13 +403,8 @@ export function LanyardBadge({
     cardEl.addEventListener("pointerup", onUp);
     cardEl.addEventListener("pointercancel", onUp);
 
-    let rafId = 0;
-    let acc = 0;
-    let prevNow = performance.now();
-    let elapsed = 0;
-
     const loop = (now: number) => {
-      if (!inViewport) {
+      if (!inViewport || document.hidden) {
         rafId = 0;
         return;
       }
@@ -411,7 +421,7 @@ export function LanyardBadge({
           hPt.py = hPt.y;
           hPt.x += (drag.tx - hPt.x) * 0.35;
           hPt.y += (drag.ty - hPt.y) * 0.35;
-        } else {
+        } else if (elapsed < 3.5) {
           pts[bottomIdx].x += 16 * Math.sin(elapsed * 0.8) * dt * dt;
         }
         integrate(pts, dt, gravity, 0.992);
@@ -422,6 +432,26 @@ export function LanyardBadge({
       }
       drawHardware();
       syncDomCard();
+
+      const bPt = pts[bottomIdx];
+      const hPt = pts[hookIdx];
+      const motionDelta =
+        Math.hypot(bPt.x - bPt.px, bPt.y - bPt.py) +
+        Math.hypot(hPt.x - hPt.px, hPt.y - hPt.py);
+      if (
+        !drag &&
+        elapsed >= 3.5 &&
+        motionDelta < 0.03 &&
+        Math.abs(spin.v) < 0.015 &&
+        Math.abs(spin.a - targetSpin) < 0.015
+      ) {
+        spin.a = targetSpin;
+        spin.v = 0;
+        syncDomCard();
+        rafId = 0;
+        return;
+      }
+
       rafId = requestAnimationFrame(loop);
     };
 

@@ -129,6 +129,15 @@ export default function AdminProgramsPage() {
   const saveProgram = async (e: FormEvent) => {
     e.preventDefault();
     if (!editingProg) return;
+    const ok = await confirmAction({
+      badgeText: "Konfirmasi Kurikulum Live",
+      title: `Simpan perubahan profil jurusan "${editingProg.shortName}"?`,
+      description:
+        "Perubahan nama, kaprog, kuota, kompetensi, dan prospek karier akan langsung tampil di halaman publik jurusan.",
+      confirmLabel: "Ya, Simpan Kurikulum",
+      tone: "info",
+    });
+    if (!ok) return;
     setSavingProg(true);
     try {
       const parsedCompetencies = pCompetenciesText
@@ -430,6 +439,7 @@ export default function AdminProgramsPage() {
       <AdminModal
         open={progModal}
         onClose={() => setProgModal(false)}
+        confirmClose={Boolean(pName.trim() || pDesc.trim())}
         title={`Edit Jurusan ${editingProg?.shortName || ""}`}
       >
         <form onSubmit={(e) => void saveProgram(e)} className="space-y-3.5">
@@ -534,6 +544,7 @@ export default function AdminProgramsPage() {
       <AdminModal
         open={projModal}
         onClose={() => setProjModal(false)}
+        confirmClose={Boolean(projTitle.trim() || projDesc.trim())}
         title={editingProj ? "Edit Karya Siswa" : "Tambah Karya Siswa"}
       >
         <form onSubmit={(e) => void saveProject(e)} className="space-y-3.5">

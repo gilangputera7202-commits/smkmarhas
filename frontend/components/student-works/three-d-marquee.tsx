@@ -75,6 +75,7 @@ export function ThreeDMarquee({ images, className = "" }: ThreeDMarqueeProps) {
                       alt={image.alt}
                       width={480}
                       height={340}
+                      loading="lazy"
                       decoding="async"
                       className="aspect-[16/11] w-full max-w-[210px] rounded-xl object-cover shadow-lg ring-1 ring-slate-300/40 transition-transform duration-300 hover:-translate-y-2 dark:ring-slate-700/50"
                     />

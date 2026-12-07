@@ -121,6 +121,17 @@ export default function AdminNewsPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    if (editing && editing.status === "PUBLISHED" && status === "ARCHIVED") {
+      const ok = await confirmAction({
+        badgeText: "Arsipkan Artikel",
+        title: `Arsipkan artikel "${title}"?`,
+        description:
+          "Artikel yang diarsipkan akan disembunyikan dari daftar berita publik.",
+        confirmLabel: "Ya, Arsipkan",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -315,6 +326,7 @@ export default function AdminNewsPage() {
       <AdminModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        confirmClose={Boolean(title.trim() || excerpt.trim() || content.trim())}
         title={editing ? "Edit Artikel" : "Tulis Artikel Baru"}
         subtitle="Pisahkan paragraf dengan baris kosong"
       >

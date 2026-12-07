@@ -95,10 +95,18 @@ export default function Navbar({
   const headerRef = useRef<HTMLElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const hoverOpenedAtRef = useRef<Record<string, number>>({});
+  const menuStateRef = useRef({ mobile: false, desktop: false });
   const spmbUrl =
     settings.spmb_config.portalUrl || "https://spmb.smkmarhas.sch.id/";
   const { loading: mobileSearchLoading, results: mobileSearchResults } =
     usePortalSearch(mobileMenuOpen, mobileQuery);
+
+  useEffect(() => {
+    menuStateRef.current = {
+      mobile: mobileMenuOpen,
+      desktop: openDesktopSub !== null,
+    };
+  }, [mobileMenuOpen, openDesktopSub]);
 
   const closeMobileMenu = useCallback(() => {
     setMobileMenuOpen(false);
@@ -107,11 +115,12 @@ export default function Navbar({
 
   useEffect(() => {
     const handleOutside = (e: PointerEvent) => {
+      if (!menuStateRef.current.mobile && !menuStateRef.current.desktop) return;
       const target = e.target as Node;
-      if (navRef.current && !navRef.current.contains(target)) {
+      if (menuStateRef.current.desktop && navRef.current && !navRef.current.contains(target)) {
         setOpenDesktopSub(null);
       }
-      if (headerRef.current && !headerRef.current.contains(target)) {
+      if (menuStateRef.current.mobile && headerRef.current && !headerRef.current.contains(target)) {
         closeMobileMenu();
       }
     };
@@ -151,10 +160,12 @@ export default function Navbar({
       heroSection?.classList.contains("h-screen") ?? false;
 
     let rafId = 0;
+    let measureRafId = 0;
     let pastHeroY = Math.max(window.innerHeight - 90, 560);
     let overFooterY = Number.POSITIVE_INFINITY;
 
     const measureOffsets = () => {
+      measureRafId = 0;
       const scrollTop = window.scrollY;
       if (heroSection) {
         const heroBottomDoc =
@@ -193,23 +204,28 @@ export default function Navbar({
       }
     };
 
-    const onResize = () => {
-      measureOffsets();
-      onScroll();
+    const scheduleMeasure = () => {
+      if (!measureRafId) {
+        measureRafId = window.requestAnimationFrame(() => {
+          measureOffsets();
+          update();
+        });
+      }
     };
 
     measureOffsets();
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("resize", scheduleMeasure, { passive: true });
 
-    const observer = new ResizeObserver(measureOffsets);
+    const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(document.body);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (measureRafId) window.cancelAnimationFrame(measureRafId);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", scheduleMeasure);
       observer.disconnect();
     };
   }, [pathname]);
@@ -351,7 +367,6 @@ export default function Navbar({
                         <Link
                           key={sub.label}
                           href={sub.href}
-                          prefetch={false}
                           role="menuitem"
                           onClick={() => setOpenDesktopSub(null)}
                           className="block rounded-lg px-3.5 py-2.5 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
@@ -366,7 +381,6 @@ export default function Navbar({
                 <Link
                   key={item.label}
                   href={item.href}
-                  prefetch={false}
                   onClick={(e) => handleHomeTopClick(e, item.href)}
                   className={`relative z-10 rounded-lg px-2.5 py-2 text-[13.5px] font-medium whitespace-nowrap tracking-[0.01em] transition-colors duration-300 ease-out xl:px-3.5 xl:text-[14.5px] ${
                     scrolled || isLightTop
@@ -597,7 +611,6 @@ export default function Navbar({
                                 <Link
                                   key={sub.label}
                                   href={sub.href}
-                                  prefetch={false}
                                   onClick={closeMobileMenu}
                                   className="rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
                                 >
@@ -612,7 +625,6 @@ export default function Navbar({
                       <Link
                         key={item.label}
                         href={item.href}
-                        prefetch={false}
                         onClick={(e) => handleHomeTopClick(e, item.href)}
                         className="block rounded-xl px-3 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 hover:text-slate-950"
                       >

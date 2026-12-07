@@ -52,9 +52,10 @@ frontend/
 |   `-- *.tsx                    # Navbar, Footer, HeroSection, ManagementOrgTree, EditorialSelect, BkkApplyForm, dll.
 |-- lib/
 |   |-- api.ts                   # API_BASE_URL, BACKEND_ORIGIN, ApiError, extractErrorDisplay, publicFetch, publicPost, resolveMediaUrl
+|   |-- home-bundle.ts           # Deduplikasi & cache klien GET /public/home agar beranda mobile hanya menembak 1 request API
 |   |-- server-api.ts            # SSR fetch berbasis INTERNAL_API_URL untuk metadata, page SSR & sitemap
-|   |-- admin-context.tsx        # AdminProvider: accessToken memory/sessionStorage, auto refresh, confirmAction, showErrorToast
-|   |-- settings-context.tsx     # SettingsProvider: sinkronisasi general_info, contact_info, spmb_config, hero_stats
+|   |-- admin-context.tsx        # AdminProvider: accessToken, deduplikasi fetchDashboardStats, auto refresh, confirmAction, showErrorToast
+|   |-- settings-context.tsx     # SettingsProvider: sinkronisasi identitas sekolah + penundaan hit analitik idle (requestIdleCallback)
 |   |-- editorial-utils.ts       # Format tanggal/utilitas konten editorial tanpa em-dash
 |   |-- admin-docs-data.ts       # Basis data konten & helper Markdown untuk halaman /admin/panduan
 |   `-- utils.ts                 # cn() class merger untuk komponen shadcn/ui
@@ -78,7 +79,7 @@ frontend/
 | `/visi-misi` | `app/visi-misi/page.tsx` | Profil visi, misi, dan tujuan pendidikan vokasi sekolah. |
 | `/jurusan/pplg` | `app/jurusan/pplg/page.tsx` | Profil Program Keahlian Pengembangan Perangkat Lunak dan Gim + karya siswa dinamis. |
 | `/jurusan/teknik-mesin` | `app/jurusan/teknik-mesin/page.tsx` | Profil Program Keahlian Teknik Pemesinan + karya siswa dinamis. |
-| `/guru-staf` | `app/guru-staf/page.tsx` | Direktori tenaga pendidik & **Bagan Struktur Organisasi** (`ManagementOrgTree`). |
+| `/guru-staf` | `app/guru-staf/page.tsx` | Direktori tenaga pendidik & **Bagan Struktur Organisasi** (`ManagementOrgTree` dengan `Ctrl+Scroll` di PC & cubit 2 jari *pinch-to-zoom* di mobile). |
 | `/guru-staf/[slug]` | `app/guru-staf/[slug]/page.tsx` | Profil lengkap biodata, pendidikan, keahlian, pengalaman, dan atasan/bawahan staf. |
 | `/fasilitas` | `app/fasilitas/page.tsx` | Katalog ruang praktik & laboratorium terbagi `KAMPUS_1` dan `KAMPUS_2`. |
 | `/ekstrakurikuler` | `app/ekstrakurikuler/page.tsx` | Informasi kegiatan ekstrakurikuler, jadwal, pembina, dan dokumentasi. |

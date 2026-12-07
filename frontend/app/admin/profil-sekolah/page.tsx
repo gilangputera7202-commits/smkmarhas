@@ -515,6 +515,7 @@ export default function AdminSchoolProfilePage() {
       <AdminModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        confirmClose={Boolean(fTitle.trim() || fDesc.trim())}
         title={editId ? "Edit Data" : "Tambah Data"}
       >
         <form onSubmit={(e) => void handleSave(e)} className="space-y-3.5">

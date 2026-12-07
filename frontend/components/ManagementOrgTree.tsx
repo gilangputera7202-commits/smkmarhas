@@ -39,8 +39,8 @@ interface CanvasTransform {
   scale: number;
 }
 
-const MIN_SCALE = 0.35;
-const MAX_SCALE = 1.65;
+const MIN_SCALE = 0.3;
+const MAX_SCALE = 2.2;
 
 function clampScale(value: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, value));
@@ -165,6 +165,7 @@ function OrgPillNode({
             src={photoSrc}
             alt={member.name}
             draggable={false}
+            loading="lazy"
             decoding="async"
             className={`relative z-10 -mb-0.5 block w-auto select-none object-contain object-bottom transition-transform duration-200 group-hover:scale-[1.03] ${
               variant === "head"
@@ -177,6 +178,7 @@ function OrgPillNode({
             src={photoSrc}
             alt={member.name}
             draggable={false}
+            loading="lazy"
             decoding="async"
             className={`relative z-10 mb-2.5 block select-none rounded-full border-[3px] border-white bg-slate-100 object-cover object-top shadow-sm transition-transform duration-200 group-hover:scale-[1.04] group-hover:ring-2 group-hover:ring-[#007cc3]/40 ${avatarSize}`}
           />
@@ -301,6 +303,20 @@ export default function ManagementOrgTree({
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStateRef = useRef<{
+    active: boolean;
+    startDist: number;
+    startMidX: number;
+    startMidY: number;
+    baseTransform: CanvasTransform;
+  }>({
+    active: false,
+    startDist: 1,
+    startMidX: 0,
+    startMidY: 0,
+    baseTransform: { x: 0, y: 0, scale: 0.9 },
+  });
   const dragStateRef = useRef<{
     active: boolean;
     pointerId: number | null;
@@ -322,9 +338,25 @@ export default function ManagementOrgTree({
     y: 0,
     scale: 0.9,
   });
+  const transformRef = useRef<CanvasTransform>({ x: 0, y: 0, scale: 0.9 });
   const [isDragging, setIsDragging] = useState(false);
   const [ready, setReady] = useState(false);
   const didDragRef = useRef(false);
+
+  const applyTransform = useCallback(
+    (
+      updater:
+        | CanvasTransform
+        | ((prev: CanvasTransform) => CanvasTransform),
+    ) => {
+      setTransform((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        transformRef.current = next;
+        return next;
+      });
+    },
+    [],
+  );
 
   const fitToView = useCallback(() => {
     const viewport = viewportRef.current;
@@ -343,9 +375,9 @@ export default function ManagementOrgTree({
     const nextX = (vw - cw * nextScale) / 2;
     const nextY = Math.max(12, (vh - ch * nextScale) / 2);
 
-    setTransform({ x: nextX, y: nextY, scale: nextScale });
+    applyTransform({ x: nextX, y: nextY, scale: nextScale });
     setReady(true);
-  }, []);
+  }, [applyTransform]);
 
   useEffect(() => {
     if (roots.length === 0) return;
@@ -384,7 +416,7 @@ export default function ManagementOrgTree({
       const cx = anchorX ?? viewport.clientWidth / 2;
       const cy = anchorY ?? viewport.clientHeight / 2;
 
-      setTransform((prev) => {
+      applyTransform((prev) => {
         const nextScale = clampScale(nextScaleRaw);
         if (Math.abs(nextScale - prev.scale) < 0.001) return prev;
         const ratio = nextScale / prev.scale;
@@ -395,7 +427,7 @@ export default function ManagementOrgTree({
         };
       });
     },
-    [],
+    [applyTransform],
   );
 
   useEffect(() => {
@@ -419,20 +451,95 @@ export default function ManagementOrgTree({
     };
   }, [transform.scale, zoomAtPoint]);
 
+  const beginPinchFromActivePointers = () => {
+    const viewport = viewportRef.current;
+    if (!viewport || pointersRef.current.size < 2) return;
+    const rect = viewport.getBoundingClientRect();
+    const pts = Array.from(pointersRef.current.values());
+    const p1x = pts[0].x - rect.left;
+    const p1y = pts[0].y - rect.top;
+    const p2x = pts[1].x - rect.left;
+    const p2y = pts[1].y - rect.top;
+
+    pinchStateRef.current = {
+      active: true,
+      startDist: Math.max(12, Math.hypot(p2x - p1x, p2y - p1y)),
+      startMidX: (p1x + p2x) / 2,
+      startMidY: (p1y + p2y) / 2,
+      baseTransform: { ...transformRef.current },
+    };
+    dragStateRef.current.active = false;
+    dragStateRef.current.pointerId = null;
+    didDragRef.current = true;
+    setIsDragging(true);
+  };
+
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    didDragRef.current = false;
-    dragStateRef.current = {
-      active: true,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: transform.x,
-      originY: transform.y,
-    };
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2) {
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore pointer capture error on synthetic events
+        }
+      }
+      beginPinchFromActivePointers();
+      return;
+    }
+
+    if (pointersRef.current.size === 1) {
+      didDragRef.current = false;
+      pinchStateRef.current.active = false;
+      dragStateRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        originX: transformRef.current.x,
+        originY: transformRef.current.y,
+      };
+    }
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // 2-finger pinch-to-zoom + simultaneous 2-finger pan on mobile/touchscreens
+    if (pointersRef.current.size >= 2) {
+      if (!pinchStateRef.current.active) {
+        beginPinchFromActivePointers();
+      }
+      const viewport = viewportRef.current;
+      if (!viewport) return;
+      const rect = viewport.getBoundingClientRect();
+      const pts = Array.from(pointersRef.current.values());
+      const p1x = pts[0].x - rect.left;
+      const p1y = pts[0].y - rect.top;
+      const p2x = pts[1].x - rect.left;
+      const p2y = pts[1].y - rect.top;
+
+      const curDist = Math.max(12, Math.hypot(p2x - p1x, p2y - p1y));
+      const curMidX = (p1x + p2x) / 2;
+      const curMidY = (p1y + p2y) / 2;
+
+      const { startDist, startMidX, startMidY, baseTransform } =
+        pinchStateRef.current;
+      const nextScale = clampScale(baseTransform.scale * (curDist / startDist));
+      const worldX = (startMidX - baseTransform.x) / baseTransform.scale;
+      const worldY = (startMidY - baseTransform.y) / baseTransform.scale;
+
+      applyTransform({
+        scale: nextScale,
+        x: curMidX - worldX * nextScale,
+        y: curMidY - worldY * nextScale,
+      });
+      return;
+    }
+
     const drag = dragStateRef.current;
     if (!drag.active || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.startX;
@@ -441,11 +548,15 @@ export default function ManagementOrgTree({
       didDragRef.current = true;
       setIsDragging(true);
       if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
       }
     }
     if (didDragRef.current) {
-      setTransform((prev) => ({
+      applyTransform((prev) => ({
         ...prev,
         x: drag.originX + dx,
         y: drag.originY + dy,
@@ -454,13 +565,40 @@ export default function ManagementOrgTree({
   };
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragStateRef.current;
-    if (drag.pointerId !== e.pointerId) return;
+    pointersRef.current.delete(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+
+    if (pointersRef.current.size >= 2) {
+      beginPinchFromActivePointers();
+      return;
+    }
+
+    pinchStateRef.current.active = false;
+
+    // Seamlessly transition from 2-finger pinch to 1-finger pan without canvas jump
+    if (pointersRef.current.size === 1) {
+      const [remainingId, remainingPt] = Array.from(
+        pointersRef.current.entries(),
+      )[0];
+      dragStateRef.current = {
+        active: true,
+        pointerId: remainingId,
+        startX: remainingPt.x,
+        startY: remainingPt.y,
+        originX: transformRef.current.x,
+        originY: transformRef.current.y,
+      };
+      return;
+    }
+
     dragStateRef.current.active = false;
     dragStateRef.current.pointerId = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
     setIsDragging(false);
   };
 
@@ -478,9 +616,17 @@ export default function ManagementOrgTree({
 
   return (
     <div className="mt-8 bg-white py-4 sm:py-6">
-      <h3 className="font-display mb-6 text-center text-2xl font-extrabold tracking-wide text-[#007cc3] uppercase sm:text-3xl">
+      <h3 className="font-display mb-2 text-center text-2xl font-extrabold tracking-wide text-[#007cc3] uppercase sm:mb-4 sm:text-3xl">
         Struktur Organisasi
       </h3>
+      <p className="mb-4 text-center text-xs font-medium text-slate-500 sm:mb-6">
+        <span className="sm:hidden">
+          Cubit 2 jari untuk memperbesar/memperkecil · Geser untuk melihat bagan
+        </span>
+        <span className="hidden sm:inline">
+          Gunakan Ctrl + Scroll atau tombol +/- untuk memperbesar · Klik &amp; geser kanvas untuk melihat bagan
+        </span>
+      </p>
 
       <div
         ref={viewportRef}

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useAdmin } from "@/lib/admin-context";
 
 export default function AdminModal({
@@ -11,6 +11,8 @@ export default function AdminModal({
   onClose,
   children,
   maxWidth = "max-w-xl",
+  confirmClose = false,
+  confirmCloseMessage = "Perubahan yang sedang Anda ketik pada formulir ini belum disimpan dan akan hilang jika ditutup.",
 }: {
   open: boolean;
   title: string;
@@ -18,24 +20,46 @@ export default function AdminModal({
   onClose: () => void;
   children: React.ReactNode;
   maxWidth?: string;
+  confirmClose?: boolean;
+  confirmCloseMessage?: string;
 }) {
-  const { isDark } = useAdmin();
+  const { isDark, confirmAction, confirmDialog } = useAdmin();
+
+  const requestSafeClose = useCallback(async () => {
+    if (!confirmClose) {
+      onClose();
+      return;
+    }
+    const accepted = await confirmAction({
+      badgeText: "Perubahan Belum Disimpan",
+      title: "Batalkan pengeditan dan tutup formulir?",
+      description: confirmCloseMessage,
+      confirmLabel: "Ya, Tutup Formulir",
+      cancelLabel: "Lanjut Mengedit",
+      tone: "warning",
+    });
+    if (accepted) {
+      onClose();
+    }
+  }, [confirmAction, confirmClose, confirmCloseMessage, onClose]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !confirmDialog) {
+        void requestSafeClose();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, confirmDialog, requestSafeClose]);
 
   if (!open) return null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
-      onClick={onClose}
+      onClick={() => void requestSafeClose()}
     >
       <div
         role="dialog"
@@ -63,7 +87,7 @@ export default function AdminModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => void requestSafeClose()}
             aria-label="Tutup modal"
             className={`cursor-pointer rounded-full p-2 transition ${
               isDark

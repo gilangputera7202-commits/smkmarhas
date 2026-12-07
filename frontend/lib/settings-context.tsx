@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import { usePathname } from "next/navigation";
 import { API_BASE_URL, publicFetch } from "./api";
+import { fetchHomeBundle } from "./home-bundle";
 
 export interface SchoolSettingsData {
   general_info: {
@@ -134,6 +135,7 @@ export function SchoolSettingsProvider({
     DEFAULT_SCHOOL_SETTINGS,
   );
   const lastTrackedPathRef = useRef<string | null>(null);
+  const settingsLoadedRef = useRef(false);
 
   const trackAnalyticsHit = useCallback(
     (metricKey: "page_views" | "news_reads" | "bkk_views" | "spmb_clicks") => {
@@ -152,24 +154,47 @@ export function SchoolSettingsProvider({
   );
 
   useEffect(() => {
+    if (settingsLoadedRef.current) return;
     let mounted = true;
-    void publicFetch<
-      Partial<Record<keyof SchoolSettingsData, Record<string, unknown>>>
-    >("/public/settings").then((data) => {
+    const load =
+      pathname === "/"
+        ? fetchHomeBundle().then((b) => b?.settings ?? null)
+        : publicFetch<
+            Partial<Record<keyof SchoolSettingsData, Record<string, unknown>>>
+          >("/public/settings");
+
+    void load.then((data) => {
       if (mounted && data) {
+        settingsLoadedRef.current = true;
         setSettings(mergeSettings(data));
       }
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return;
     if (lastTrackedPathRef.current === pathname) return;
     lastTrackedPathRef.current = pathname;
-    trackAnalyticsHit("page_views");
+
+    // Defer non-critical page_views analytics until browser is idle so mobile first-paint & scroll stay smooth
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof idleWin.requestIdleCallback === "function") {
+      const idleId = idleWin.requestIdleCallback(
+        () => trackAnalyticsHit("page_views"),
+        { timeout: 2000 },
+      );
+      return () => idleWin.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(() => {
+      trackAnalyticsHit("page_views");
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, [pathname, trackAnalyticsHit]);
 
   const value = useMemo(

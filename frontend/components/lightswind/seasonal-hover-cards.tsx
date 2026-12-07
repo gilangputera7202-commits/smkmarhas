@@ -37,7 +37,11 @@ const SeasonCard = ({
     <button
       type="button"
       onClick={onToggleActive}
-      onMouseEnter={onClearActive}
+      onMouseEnter={() => {
+        if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
+          onClearActive();
+        }
+      }}
       aria-expanded={isActive}
       className={cn(
         "group relative flex w-full cursor-pointer flex-col justify-end overflow-hidden rounded-[22px] bg-slate-950 p-5 text-left ring-1 ring-slate-900/10 shadow-[0_14px_34px_rgba(15,23,42,0.12)] transition-[flex-grow,transform,box-shadow,ring-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f4c430] min-h-[260px] sm:min-h-[300px] lg:min-h-0 lg:h-[460px] xl:h-[490px] lg:min-w-0 lg:flex-1 lg:hover:flex-[2.7] lg:hover:shadow-[0_22px_50px_rgba(15,23,42,0.22)] lg:hover:ring-slate-900/25 lg:focus-visible:flex-[2.7]",
@@ -51,6 +55,7 @@ const SeasonCard = ({
         alt={imageAlt || title}
         fill
         unoptimized
+        loading="lazy"
         sizes="(min-width: 1024px) 35vw, 100vw"
         className={cn(
           "object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 group-focus-visible:scale-105",
@@ -75,7 +80,7 @@ const SeasonCard = ({
 
       {/* Bottom stacked typography container */}
       <div className="relative z-10 mt-auto flex w-full flex-col">
-        <span className="inline-flex w-fit items-center whitespace-nowrap rounded-full border border-white/25 bg-black/45 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-[#fde047] uppercase backdrop-blur-md">
+        <span className="inline-flex w-fit items-center whitespace-nowrap rounded-full border border-white/25 bg-black/60 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-[#fde047] uppercase sm:bg-black/45 sm:backdrop-blur-md">
           {subtitle}
         </span>
 

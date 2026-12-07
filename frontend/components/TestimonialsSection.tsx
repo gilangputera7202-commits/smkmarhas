@@ -343,7 +343,7 @@ export default function TestimonialsSection() {
         onScroll={handleMobileScroll}
         onTouchStart={() => setPaused(true)}
         onTouchEnd={() => setPaused(false)}
-        className="mt-9 flex touch-pan-x snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 lg:hidden sm:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="mt-9 flex touch-auto snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 lg:hidden sm:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {stories.map((story) => (
           <article

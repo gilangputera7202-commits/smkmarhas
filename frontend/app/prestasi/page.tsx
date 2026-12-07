@@ -476,7 +476,7 @@ export default function PrestasiPage() {
         {/* Filter Toolbar */}
         <div className="space-y-4 border-b border-slate-200 pb-6">
           <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
-            <div className="flex touch-pan-x items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {LEVEL_FILTERS.map((lvl) => {
                 const active = level === lvl;
                 return (

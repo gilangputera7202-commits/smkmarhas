@@ -584,7 +584,7 @@ export default function BeritaPage() {
 
         {/* Filter Tabs & Custom Editorial Sort */}
         <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex touch-pan-x items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {CATEGORIES.map((category) => {
               const isActive = activeCategory === category;
               return (

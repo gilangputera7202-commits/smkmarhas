@@ -207,7 +207,7 @@ export default function FasilitasPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 touch-pan-x md:flex-wrap md:overflow-visible md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {CATEGORIES.map((category) => {
               const isActive = selectedCategory === category;
               return (
@@ -229,7 +229,7 @@ export default function FasilitasPage() {
         </div>
 
         {/* Horizontal Swipe on Mobile/Tablet (< lg), Full Stacked Alternating Rows on Desktop */}
-        <div className="mt-10 flex touch-pan-x snap-x snap-mandatory gap-5 overflow-x-auto pb-4 lg:grid lg:grid-cols-1 lg:gap-10 lg:overflow-visible lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mt-10 flex touch-auto snap-x snap-mandatory gap-5 overflow-x-auto pb-4 lg:grid lg:grid-cols-1 lg:gap-10 lg:overflow-visible lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {filteredItems.map((item, idx) => (
             <article
               key={item.id}

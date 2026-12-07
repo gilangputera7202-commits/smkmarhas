@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import EditorialSelect from "@/components/EditorialSelect";
 import Navbar from "@/components/Navbar";
 import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
@@ -348,16 +349,16 @@ export default function BeritaPage() {
               className="group relative touch-pan-y overflow-hidden rounded-[22px] bg-neutral-900 shadow-[0_20px_50px_rgba(15,23,42,0.12)] sm:rounded-[26px]"
             >
               <div className="relative min-h-[380px] w-full sm:h-[440px] lg:h-[480px]">
-                <img
+                <AdaptiveCoverImage
                   src={activeHero.image}
                   alt={activeHero.title}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                  priority
+                  className="h-full min-h-[380px] w-full sm:h-[440px] lg:h-[480px]"
+                  imgClassName="group-hover:scale-[1.02]"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10"
+                  className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/80 via-black/30 to-black/10"
                 />
 
                 {/* Top Search Overlay Bar & Left/Right Slide Arrows inside Hero */}
@@ -422,7 +423,7 @@ export default function BeritaPage() {
                 </div>
 
                 {/* Bottom Hero Slider Content */}
-                <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
+                <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
                   <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div className="max-w-xl">
                       <span className="inline-flex rounded-full bg-white/20 px-3.5 py-1 text-xs font-medium text-white backdrop-blur-md">
@@ -642,11 +643,11 @@ export default function BeritaPage() {
                 >
                   <div>
                     <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl bg-slate-100">
-                      <img
+                      <AdaptiveCoverImage
                         src={article.image}
                         alt={article.title}
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full"
+                        imgClassName="group-hover:scale-105"
                       />
                     </div>
 

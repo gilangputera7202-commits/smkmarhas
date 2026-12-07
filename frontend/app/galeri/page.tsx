@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import SubpageHeroBanner from "@/components/SubpageHeroBanner";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
@@ -185,18 +186,17 @@ export default function GaleriPage() {
               className="group cursor-pointer overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_6px_22px_rgba(11,35,64,0.04)] transition hover:-translate-y-0.5 hover:border-[#007cc3]/40 hover:shadow-[0_14px_30px_rgba(11,35,64,0.08)]"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                <img
+                <AdaptiveCoverImage
                   src={resolveMediaUrl(photo.src)}
                   alt={photo.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full"
+                  imgClassName="group-hover:scale-105"
                 />
-                <span className="absolute top-3 left-3 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                <span className="absolute top-3 left-3 z-20 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
                   {photo.category}
                 </span>
                 {photo.eventDate && (
-                  <span className="absolute right-3 bottom-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#0b2340]">
+                  <span className="absolute right-3 bottom-3 z-20 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#0b2340]">
                     {photo.eventDate}
                   </span>
                 )}

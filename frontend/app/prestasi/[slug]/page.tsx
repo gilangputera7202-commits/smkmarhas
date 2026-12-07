@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import EditorialBackButton from "@/components/EditorialBackButton";
 import Navbar from "@/components/Navbar";
 import RichContentRenderer from "@/components/RichContentRenderer";
@@ -122,14 +123,14 @@ async function AchievementDetailContent({
           </nav>
         </div>
 
-        {/* Separated Hero Cover Image at Top (Zero Text Over Image) */}
+        {/* Separated Hero Cover Image at Top (Auto zoom-out blur for portrait posters) */}
         {item.imageUrl && (
           <div className="overflow-hidden rounded-[26px] border border-slate-200 bg-slate-100">
-            <img
+            <AdaptiveCoverImage
               src={resolveMediaUrl(item.imageUrl)}
               alt={item.title}
-              decoding="async"
-              className="h-[250px] w-full object-cover object-center sm:h-[380px] lg:h-[460px]"
+              priority
+              className="h-[260px] w-full sm:h-[400px] lg:h-[480px]"
             />
           </div>
         )}

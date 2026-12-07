@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import EditorialBackButton from "@/components/EditorialBackButton";
 import Navbar from "@/components/Navbar";
 import RichContentRenderer from "@/components/RichContentRenderer";
@@ -123,13 +124,13 @@ async function AnnouncementDetailContent({
           </nav>
         </div>
 
-        {/* Separated Cover Photo at Top */}
+        {/* Separated Cover Photo at Top (Auto zoom-out blur for portrait posters) */}
         <div className="overflow-hidden rounded-[26px] border border-slate-200 bg-slate-100">
-          <img
+          <AdaptiveCoverImage
             src={coverImage}
             alt={`Ilustrasi Edaran ${item.category} - ${item.title}`}
-            decoding="async"
-            className="h-[230px] w-full object-cover object-center sm:h-[340px] lg:h-[400px]"
+            priority
+            className="h-[260px] w-full sm:h-[380px] lg:h-[440px]"
           />
         </div>
 

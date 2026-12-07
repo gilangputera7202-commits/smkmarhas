@@ -12,6 +12,7 @@ import {
 import AdminSelect from "@/components/admin/AdminSelect";
 import DocumentUploadField from "@/components/admin/DocumentUploadField";
 import ImageUploadField from "@/components/admin/ImageUploadField";
+import RichContentEditor from "@/components/admin/RichContentEditor";
 import { resolveMediaUrl } from "@/lib/api";
 import { useAdmin } from "@/lib/admin-context";
 
@@ -449,16 +450,14 @@ export default function AdminAchievementsPage() {
             />
           </div>
 
-          <div>
-            <label className={label}>Deskripsi Singkat</label>
-            <textarea
-              rows={2}
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={input}
-            />
-          </div>
+          <RichContentEditor
+            label="Deskripsi & Dokumentasi Lengkap Prestasi (Bisa Sisipkan Banyak Foto)"
+            value={description}
+            onChange={setDescription}
+            rows={6}
+            folder="achievements"
+            required
+          />
 
           <ImageUploadField
             label="Foto Dokumentasi"

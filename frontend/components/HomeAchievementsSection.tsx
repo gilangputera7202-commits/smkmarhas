@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import { resolveMediaUrl } from "@/lib/api";
+import { stripFormattingForExcerpt } from "@/lib/editorial-utils";
 import { fetchHomeBundle } from "@/lib/home-bundle";
 
 export interface PublicAchievement {
@@ -138,19 +140,18 @@ export default function HomeAchievementsSection() {
               <div>
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-200">
                   {item.imageUrl && (
-                    <img
+                    <AdaptiveCoverImage
                       src={resolveMediaUrl(item.imageUrl)}
                       alt={item.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full"
+                      imgClassName="group-hover:scale-105"
                     />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-                  <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-900 shadow-xs backdrop-blur-sm">
+                  <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                  <span className="absolute top-3 left-3 z-20 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-900 shadow-xs backdrop-blur-sm">
                     {item.level} · {item.year}
                   </span>
-                  <p className="absolute bottom-3 left-3.5 text-sm font-bold text-white">
+                  <p className="absolute bottom-3 left-3.5 z-20 text-sm font-bold text-white">
                     {item.rankTitle}
                   </p>
                 </div>
@@ -166,7 +167,7 @@ export default function HomeAchievementsSection() {
                     {item.competitionName}
                   </p>
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                    {item.description}
+                    {stripFormattingForExcerpt(item.description)}
                   </p>
                 </div>
               </div>

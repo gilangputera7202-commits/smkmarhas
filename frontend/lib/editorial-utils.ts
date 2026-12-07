@@ -69,3 +69,23 @@ export function pickRelatedItems<T extends { slug: string }>(
   const rest = pool.filter((item) => !isSameGroup(item));
   return [...prioritized, ...rest].slice(0, limit);
 }
+
+/** Strips HTML tags, figure blocks, and Markdown markers to produce clean plain text for cards. */
+export function stripFormattingForExcerpt(raw: string): string {
+  if (!raw) return "";
+  return raw
+    .replace(/<figure[\s\S]*?<\/figure>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*\n]+?)\*\*/g, "$1")
+    .replace(/__([^_\n]+?)__/g, "$1")
+    .replace(/\*([^*\n]+?)\*/g, "$1")
+    .replace(/`([^`\n]+?)`/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}

@@ -483,10 +483,11 @@ export default function AdminNewsPage() {
           </div>
 
           <RichContentEditor
-            label="Isi Artikel / Deskripsi Lengkap (Wajib)"
+            label="Isi Artikel / Deskripsi Lengkap (Wajib · Bisa Sisipkan Foto di Tengah Artikel)"
             value={content}
             onChange={setContent}
             rows={8}
+            folder="news"
             required
           />
 

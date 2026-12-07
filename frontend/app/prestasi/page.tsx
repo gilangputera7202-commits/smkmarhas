@@ -3,13 +3,18 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import EditorialSelect from "@/components/EditorialSelect";
 import type { PublicAchievement } from "@/components/HomeAchievementsSection";
 import Navbar from "@/components/Navbar";
 import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
 import UrlFilterHydrator from "@/components/UrlFilterHydrator";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
-import { appendFromQuery, buildFilterQuery } from "@/lib/editorial-utils";
+import {
+  appendFromQuery,
+  buildFilterQuery,
+  stripFormattingForExcerpt,
+} from "@/lib/editorial-utils";
 import { useSchoolSettings } from "@/lib/settings-context";
 
 type AchievementWithCert = PublicAchievement & {
@@ -287,17 +292,17 @@ export default function PrestasiPage() {
             >
               <div className="relative min-h-[380px] w-full sm:h-[440px] lg:h-[470px]">
                 {activeHero.imageUrl && (
-                  <img
+                  <AdaptiveCoverImage
                     src={resolveMediaUrl(activeHero.imageUrl)}
                     alt={activeHero.title}
-                    fetchPriority="high"
-                    decoding="async"
-                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                    priority
+                    className="h-full min-h-[380px] w-full sm:h-[440px] lg:h-[470px]"
+                    imgClassName="group-hover:scale-[1.02]"
                   />
                 )}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15"
+                  className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/85 via-black/35 to-black/15"
                 />
 
                 {/* Top Left/Right Arrows & Search */}
@@ -360,7 +365,7 @@ export default function PrestasiPage() {
                 </div>
 
                 {/* Bottom Slide Content */}
-                <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
+                <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
                   <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div className="max-w-2xl">
                       <div className="flex flex-wrap items-center gap-2">
@@ -385,7 +390,7 @@ export default function PrestasiPage() {
                       </h1>
 
                       <p className="mt-2 line-clamp-2 max-w-xl text-xs leading-relaxed text-white/85 sm:text-sm">
-                        {activeHero.description}
+                        {stripFormattingForExcerpt(activeHero.description)}
                       </p>
 
                       {heroSlides.length > 1 && (
@@ -561,12 +566,11 @@ export default function PrestasiPage() {
                 <div>
                   <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
                     {item.imageUrl && (
-                      <img
+                      <AdaptiveCoverImage
                         src={resolveMediaUrl(item.imageUrl)}
                         alt={item.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full"
+                        imgClassName="group-hover:scale-105"
                       />
                     )}
                   </div>
@@ -591,7 +595,7 @@ export default function PrestasiPage() {
                       {item.competitionName}
                     </p>
                     <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                      {item.description}
+                      {stripFormattingForExcerpt(item.description)}
                     </p>
                   </div>
                 </div>

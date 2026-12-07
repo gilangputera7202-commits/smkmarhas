@@ -240,7 +240,27 @@ export const DOC_PAGES: DocPageItem[] = [
         steps: [
           "Berita (/admin/berita): Pilih kategori resmi, unggah gambar sampul 16:9 atau pilih dari Pustaka Media, tulis isi di RichContentEditor, lalu simpan sebagai PUBLISHED.",
           "Pengumuman (/admin/pengumuman): Isi poster gambar (imageUrl) bila ada, lampirkan PDF surat edaran melalui DocumentUploadField, atur prioritas (NORMAL, IMPORTANT, URGENT), dan isi expiresAt bila pengumuman berbatas waktu.",
-          "Prestasi (/admin/prestasi): Pilih tingkat kejuaraan (KABUPATEN s.d. INTERNASIONAL), hubungkan ke jurusan (PPLG / Teknik Mesin), dan lampirkan sertifikat PDF.",
+          "Prestasi (/admin/prestasi): Pilih tingkat kejuaraan (KABUPATEN s.d. INTERNASIONAL), hubungkan ke jurusan (PPLG / Teknik Mesin), tulis cerita prestasi di RichContentEditor, dan lampirkan sertifikat/SK resmi.",
+        ],
+      },
+      {
+        id: "tutorial-sisipkan-foto-inline",
+        title: "Tutorial: Menambahkan Banyak Foto & Caption di Tengah Artikel",
+        paragraphs: [
+          "Selain Foto Sampul di bagian atas, admin dapat menyisipkan beberapa foto dokumentasi tambahan lengkap dengan keterangan (caption) tepat di antara paragraf artikel Berita, Pengumuman, maupun Prestasi.",
+        ],
+        steps: [
+          "Tulis paragraf pembuka di kotak RichContentEditor, lalu letakkan kursor di baris kosong tempat foto ingin ditampilkan.",
+          "Klik tombol biru 'Sisipkan Foto' di ujung kanan bilah alat editor.",
+          "Pilih '1. Upload Foto Baru' untuk mengunggah foto langsung dari komputer/HP (otomatis terkompresi WebP), atau klik 'Pilih dari Pustaka Media' untuk memakai ulang foto yang sudah pernah diunggah.",
+          "Isi kolom '2. Keterangan Foto / Caption (Opsional)' agar di bawah foto muncul teks penjelasan yang rapi, lalu klik '3. Masukkan Foto ke Artikel'.",
+          "Ulangi langkah 1-4 bila ingin menyisipkan lebih dari satu foto di paragraf berbeda, lalu klik tab 'Pratinjau' di pojok kanan atas editor untuk memeriksa hasil akhir sebelum klik Simpan.",
+        ],
+        callouts: [
+          {
+            tone: "tip",
+            text: "RichContentEditor mendukung tombol bilah alat (Subjudul, Tebal, Miring, Daftar, Kutipan, Tautan, Sisipkan Foto) sekaligus format Markdown sederhana seperti ## Subjudul dan **teks tebal**.",
+          },
         ],
       },
     ],

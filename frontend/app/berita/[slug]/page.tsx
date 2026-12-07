@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import EditorialBackButton from "@/components/EditorialBackButton";
 import JsonLd from "@/components/JsonLd";
 import MediaEmbedPlayer, {
@@ -147,14 +148,14 @@ async function NewsDetailContent({
           </nav>
         </div>
 
-        {/* Separated Hero Cover Image at Top (Above Editorial Text) */}
+        {/* Separated Hero Cover Image at Top (Auto zoom-out blur for portrait posters) */}
         {article.imageUrl && (
           <div className="overflow-hidden rounded-[26px] border border-slate-200 bg-slate-100">
-            <img
+            <AdaptiveCoverImage
               src={resolveMediaUrl(article.imageUrl)}
               alt={article.title}
-              decoding="async"
-              className="h-[240px] w-full object-cover object-center sm:h-[380px] lg:h-[460px]"
+              priority
+              className="h-[260px] w-full sm:h-[400px] lg:h-[480px]"
             />
           </div>
         )}

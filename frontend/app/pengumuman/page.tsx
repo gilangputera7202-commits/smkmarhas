@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AdaptiveCoverImage from "@/components/AdaptiveCoverImage";
 import EditorialSelect from "@/components/EditorialSelect";
 import Navbar from "@/components/Navbar";
 import ReusableEmbedShowcase from "@/components/ReusableEmbedShowcase";
@@ -293,19 +294,19 @@ export default function PengumumanPage() {
               className="group relative touch-pan-y overflow-hidden rounded-[22px] bg-neutral-900 shadow-[0_20px_50px_rgba(15,23,42,0.12)] sm:rounded-[26px]"
             >
               <div className="relative min-h-[380px] w-full sm:h-[440px] lg:h-[470px]">
-                <img
+                <AdaptiveCoverImage
                   src={
                     resolveMediaUrl(activeHero.imageUrl) ||
                     getAnnouncementCoverImage(activeHero.category)
                   }
                   alt={activeHero.title}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                  priority
+                  className="h-full min-h-[380px] w-full sm:h-[440px] lg:h-[470px]"
+                  imgClassName="group-hover:scale-[1.02]"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15"
+                  className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/85 via-black/35 to-black/15"
                 />
 
                 {/* Top Left/Right Arrows & Search */}
@@ -368,7 +369,7 @@ export default function PengumumanPage() {
                 </div>
 
                 {/* Bottom Slide Content */}
-                <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
+                <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end p-6 sm:p-8 lg:p-9">
                   <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div className="max-w-2xl">
                       <div className="flex flex-wrap items-center gap-2">

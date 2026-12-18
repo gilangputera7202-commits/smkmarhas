@@ -12,6 +12,8 @@ export default function HeroSection() {
       {/* Layer 1: Full HD SMK Marhas Building & Sky Background (Expanded after removing side student cutouts) */}
       <img
         src="/images/hero-marhas-bg.webp"
+        width={1920}
+        height={1080}
         alt="Gedung SMK Marhas Margahayu - SMK Pusat Keunggulan"
         fetchPriority="high"
         decoding="async"

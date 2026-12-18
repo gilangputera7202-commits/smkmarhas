@@ -57,6 +57,8 @@ export default function AdaptiveCoverImage({
         <>
           <img
             src={src}
+            width={960}
+            height={540}
             alt=""
             aria-hidden="true"
             decoding="async"
@@ -72,6 +74,8 @@ export default function AdaptiveCoverImage({
       <img
         ref={imgRef}
         src={src}
+        width={960}
+        height={540}
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}

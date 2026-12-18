@@ -254,11 +254,12 @@ export default function Navbar({
             href="/"
             prefetch={false}
             onClick={(e) => handleHomeTopClick(e, "/")}
-            aria-label="Beranda SMK Marhas Margahayu"
+            title="Beranda"
             className="inline-flex shrink-0 items-center gap-2.5 transition-opacity duration-300 ease-out hover:opacity-90 sm:gap-3"
           >
             <img
               src="/images/logo-marhas.webp"
+              srcSet="/images/home/logo-marhas-48.webp 1x, /images/home/logo-marhas-96.webp 2x, /images/home/logo-marhas-144.webp 3x"
               alt="Logo SMK Marhas Margahayu"
               width={44}
               height={44}
@@ -366,7 +367,7 @@ export default function Navbar({
                       {item.children.map((sub) => (
                         <Link
                           key={sub.label}
-                          href={sub.href}
+                          prefetch={false} href={sub.href}
                           role="menuitem"
                           onClick={() => setOpenDesktopSub(null)}
                           className="block rounded-lg px-3.5 py-2.5 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
@@ -380,7 +381,7 @@ export default function Navbar({
               ) : (
                 <Link
                   key={item.label}
-                  href={item.href}
+                  prefetch={false} href={item.href}
                   onClick={(e) => handleHomeTopClick(e, item.href)}
                   className={`relative z-10 rounded-lg px-2.5 py-2 text-[13.5px] font-medium whitespace-nowrap tracking-[0.01em] transition-colors duration-300 ease-out xl:px-3.5 xl:text-[14.5px] ${
                     scrolled || isLightTop
@@ -610,7 +611,7 @@ export default function Navbar({
                               {item.children.map((sub) => (
                                 <Link
                                   key={sub.label}
-                                  href={sub.href}
+                                  prefetch={false} href={sub.href}
                                   onClick={closeMobileMenu}
                                   className="rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
                                 >
@@ -624,7 +625,7 @@ export default function Navbar({
                     ) : (
                       <Link
                         key={item.label}
-                        href={item.href}
+                        prefetch={false} href={item.href}
                         onClick={(e) => handleHomeTopClick(e, item.href)}
                         className="block rounded-xl px-3 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 hover:text-slate-950"
                       >

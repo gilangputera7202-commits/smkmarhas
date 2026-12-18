@@ -51,11 +51,13 @@ export default function Footer() {
           >
             <picture className="block">
               <source
-                srcSet="/images/brand-marhas-footer.webp"
+                srcSet="/images/home/brand-marhas-footer-320.webp 320w, /images/home/brand-marhas-footer-480.webp 480w, /images/home/brand-marhas-footer-640.webp 640w, /images/brand-marhas-footer.webp 1239w"
+                sizes="(min-width:1024px) 432px, (min-width:640px) 374px, 280px"
                 type="image/webp"
               />
               <img
                 src="/images/brand-marhas-footer.png"
+                loading="lazy"
                 alt="Logo SMK Marhas Margahayu - SMK Pusat Keunggulan Jawa Barat"
                 width={1239}
                 height={212}

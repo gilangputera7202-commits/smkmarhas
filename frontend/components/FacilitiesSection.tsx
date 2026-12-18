@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { programSrcSet } from "@/lib/home-images";
 import { useEffect, useState } from "react";
 import { publicFetch, resolveMediaUrl } from "@/lib/api";
 import { fetchHomeBundle } from "@/lib/home-bundle";
@@ -180,6 +181,8 @@ export default function FacilitiesSection({
             <div className="absolute bottom-0 left-2 h-[280px] w-[170px] rounded-t-full bg-slate-200/65" />
             <img
               src="/images/model-left.webp"
+              width={596}
+              height={1400}
               alt="Siswi SMK Marhas Margahayu"
               loading="lazy"
               decoding="async"
@@ -197,6 +200,8 @@ export default function FacilitiesSection({
             <div className="absolute right-2 bottom-0 h-[280px] w-[170px] rounded-t-full bg-slate-200/65" />
             <img
               src="/images/model-right.webp"
+              width={657}
+              height={1400}
               alt="Siswi SMK Marhas Margahayu"
               loading="lazy"
               decoding="async"
@@ -233,6 +238,10 @@ export default function FacilitiesSection({
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-200 sm:static sm:h-full sm:w-full sm:rounded-none">
                   <img
                     src={item.image}
+                    width={480}
+                    height={360}
+                    srcSet={programSrcSet(item.image)}
+                    sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 96px"
                     alt={item.title}
                     loading="lazy"
                     decoding="async"

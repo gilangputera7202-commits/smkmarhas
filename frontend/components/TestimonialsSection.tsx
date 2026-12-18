@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon } from "@/components/Navbar";
 import { resolveMediaUrl } from "@/lib/api";
 import { fetchHomeBundle } from "@/lib/home-bundle";
+import { programSrcSet } from "@/lib/home-images";
 
 type Story = {
   id: string;
@@ -193,8 +194,12 @@ export default function TestimonialsSection() {
       mobileScrollRafRef.current = 0;
       const el = mobileTrackRef.current;
       if (!el) return;
-      const cardWidth = el.firstElementChild?.clientWidth ?? 300;
-      const idx = Math.round(el.scrollLeft / (cardWidth + 16));
+      const first = el.children[0] as HTMLElement;
+      const next = el.children[1] as HTMLElement;
+      if (!next || !first) return;
+      const stride = next.offsetLeft - first.offsetLeft;
+      if (stride <= 0) return;
+      const idx = Math.round(el.scrollLeft / stride);
       if (idx >= 0 && idx < count) {
         setActive((prev) => (prev % count === idx ? prev : idx));
       }
@@ -206,7 +211,11 @@ export default function TestimonialsSection() {
     const el = mobileTrackRef.current;
     if (!el) return;
     const target = el.children[idx] as HTMLElement | undefined;
-    target?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    if (!target || !el.clientWidth) return;
+    el.scrollTo({
+      left: target.offsetLeft + (target.offsetWidth - el.clientWidth) / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
   };
 
   const handleCoverflowTouchStart = (e: React.TouchEvent) => {
@@ -269,6 +278,10 @@ export default function TestimonialsSection() {
             >
               <img
                 src={item.image}
+                srcSet={programSrcSet(item.image)}
+                sizes="320px"
+                width={320}
+                height={400}
                 alt={item.name}
                 loading="lazy"
                 decoding="async"
@@ -308,6 +321,10 @@ export default function TestimonialsSection() {
           >
             <img
               src={activeStory.image}
+              srcSet={programSrcSet(activeStory.image)}
+              sizes="400px"
+              width={320}
+              height={400}
               alt={activeStory.name}
               loading="lazy"
               decoding="async"
@@ -328,6 +345,10 @@ export default function TestimonialsSection() {
             >
               <img
                 src={item.image}
+                srcSet={programSrcSet(item.image)}
+                sizes="320px"
+                width={320}
+                height={400}
                 alt={item.name}
                 loading="lazy"
                 decoding="async"
@@ -343,7 +364,7 @@ export default function TestimonialsSection() {
         onScroll={handleMobileScroll}
         onTouchStart={() => setPaused(true)}
         onTouchEnd={() => setPaused(false)}
-        className="mt-9 flex touch-auto snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 lg:hidden sm:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative mt-9 flex touch-auto snap-x snap-mandatory gap-4 overflow-x-auto px-[max(8vw,50%_-_165px)] pb-3 lg:hidden sm:px-[max(27vw,50%_-_180px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {stories.map((story) => (
           <article
@@ -355,6 +376,10 @@ export default function TestimonialsSection() {
             >
               <img
                 src={story.image}
+                srcSet={programSrcSet(story.image)}
+                sizes="(max-width: 430px) 84vw, 360px"
+                width={640}
+                height={380}
                 alt={story.name}
                 loading="lazy"
                 decoding="async"
@@ -386,19 +411,25 @@ export default function TestimonialsSection() {
       </div>
 
       <div className="mt-7 flex flex-col items-center gap-2.5 sm:mt-10">
-        <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+        <div className="flex max-w-full flex-wrap items-center justify-center px-2">
           {stories.map((story, idx) => (
             <button
               key={story.id}
               type="button"
               onClick={() => scrollMobileTo(idx)}
               aria-label={`Pilih testimonial ${idx + 1}`}
-              className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
-                idx === safeActive
-                  ? "w-10 bg-[#f4c430]"
-                  : "w-2 bg-[#0d261c]/20 hover:bg-[#0d261c]/45"
-              }`}
-            />
+              aria-pressed={idx === safeActive}
+              className="group grid h-11 w-8 scroll-mb-24 cursor-pointer place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-[#0d261c] sm:w-11"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none ${
+                  idx === safeActive
+                    ? "w-7 bg-[#f4c430] ring-1 ring-[#0d261c]/60 sm:w-10"
+                    : "w-2 bg-[#0d261c]/60 group-hover:bg-[#0d261c]"
+                }`}
+              />
+            </button>
           ))}
         </div>
         <p className="text-[11px] font-semibold tracking-widest text-[#0d261c]/68">

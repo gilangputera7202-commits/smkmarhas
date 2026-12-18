@@ -115,6 +115,8 @@ export default function FaqSection() {
                     >
                       <img
                         src={avatar.src}
+                        width={48}
+                        height={48}
                         alt={avatar.alt}
                         loading="lazy"
                         decoding="async"

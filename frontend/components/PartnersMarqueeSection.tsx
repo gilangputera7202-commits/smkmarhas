@@ -41,7 +41,8 @@ function MarqueeRow({
   slow?: boolean;
   running?: boolean;
 }) {
-  const half = [...items, ...items];
+  // Two identical runs keep the -50% loop seamless on wide displays.
+  const half = items.length >= 8 ? items : [...items, ...items];
   const track = [...half, ...half];
 
   return (
@@ -54,11 +55,14 @@ function MarqueeRow({
       {track.map((partner, idx) => (
         <div
           key={`${partner.name}-${idx}`}
+          aria-hidden={idx >= items.length}
           className="flex h-28 shrink-0 items-center justify-center gap-4 rounded-2xl border border-[#0f6e47]/10 bg-[#f5faf7] px-9 shadow-[0_8px_24px_rgba(11,35,64,0.05)] transition-transform duration-300 hover:scale-[1.03] sm:h-32 sm:px-12"
         >
           <img
             src={resolveMediaUrl(partner.logo)}
             alt={`Logo ${partner.name}`}
+            width={partner.isWordmark ? 155 : 56}
+            height={partner.isWordmark ? 48 : 56}
             loading="lazy"
             decoding="async"
             className={

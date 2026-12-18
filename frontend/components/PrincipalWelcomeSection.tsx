@@ -56,6 +56,10 @@ export default function PrincipalWelcomeSection() {
           <div className="relative z-10 flex flex-col items-center">
             <img
               src="/images/kepsek-cutout.webp"
+              srcSet="/images/home/kepsek-cutout-224.webp 224w, /images/home/kepsek-cutout-384.webp 384w, /images/home/kepsek-cutout-544.webp 544w, /images/kepsek-cutout.webp 843w"
+              sizes="(min-width:1280px) 338px, (min-width:1024px) 314px, (min-width:640px) 259px, 211px"
+              width={843}
+              height={1400}
               alt="Hj. Siti Maryam, S.H., M.M. - Kepala SMK Marhas Margahayu"
               loading="lazy"
               decoding="async"

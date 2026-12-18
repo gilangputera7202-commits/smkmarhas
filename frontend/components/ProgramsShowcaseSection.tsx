@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { programSrcSet } from "@/lib/home-images";
 import { ArrowUpRightIcon } from "@/components/Navbar";
 
 type ProgramShowcaseItem = {
@@ -8,6 +9,8 @@ type ProgramShowcaseItem = {
   meta: string;
   href: string;
   image: string;
+  width: number;
+  height: number;
   alt: string;
   ctaLabel: string;
   ctaTone: "dark" | "gold";
@@ -22,6 +25,8 @@ const PROGRAMS: ProgramShowcaseItem[] = [
     meta: "4 Rombel · Pemrograman & Gim",
     href: "/jurusan/pplg",
     image: "/images/fasilitas-coding.webp",
+    width: 1200,
+    height: 800,
     alt: "Siswa Program Keahlian PPLG SMK Marhas Margahayu praktikum di laboratorium komputer",
     ctaLabel: "Jelajahi Program PPLG",
     ctaTone: "dark",
@@ -34,6 +39,8 @@ const PROGRAMS: ProgramShowcaseItem[] = [
     meta: "5 Rombel · CNC & Otomotif",
     href: "/jurusan/teknik-mesin",
     image: "/images/tmo-hero-bg.webp",
+    width: 1920,
+    height: 1080,
     alt: "Siswa Program Keahlian Teknik Mesin Plus Otomotif SMK Marhas Margahayu praktik di bengkel mesin",
     ctaLabel: "Jelajahi Teknik Mesin",
     ctaTone: "gold",
@@ -67,10 +74,15 @@ export default function ProgramsShowcaseSection() {
             <Link
               key={program.code}
               href={program.href}
+              prefetch={false}
               className="group/item relative block h-[300px] overflow-hidden focus:outline-none sm:h-[360px] md:h-full"
             >
               <img
                 src={program.image}
+                width={program.width}
+                height={program.height}
+                srcSet={programSrcSet(program.image)}
+                sizes="(min-width:1440px) 720px, (min-width:768px) 50vw, 100vw"
                 alt={program.alt}
                 loading="lazy"
                 decoding="async"
